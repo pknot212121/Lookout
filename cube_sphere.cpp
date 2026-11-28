@@ -57,6 +57,7 @@ static bool isBelowHorizon(const TileBounds& b, glm::dvec3 camPos, double R)
     // Distance of the camera from center of the earth
     double d = glm::length(camPos);
     if (d <= R) return false;
+    
     double angle = std::acos(std::clamp(glm::dot(b.centerDir, camPos / d), -1.0, 1.0));
     return angle > std::acos(R / d) + b.angularRadius;
 }

@@ -55,6 +55,7 @@ endif()
 
 add_executable(App
     tile_cache.h
+    tile_cache.cpp
     lookout_define.h
     lookout_struct.h
     main.cpp

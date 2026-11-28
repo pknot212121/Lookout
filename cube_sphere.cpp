@@ -1,9 +1,11 @@
 #include "cube_sphere.h"
+#include "glm/ext/vector_float4.hpp"
 #include "glm/fwd.hpp"
 #include "glm/geometric.hpp"
 #include "glm/trigonometric.hpp"
 #include "gpu_utils.h"
 #include "lookout_define.h"
+#include "lookout_struct.h"
 #include "tile_cache.h"
 #include "vertex_layout.hpp"
 #include "webgpu/webgpu_cpp.h"
@@ -21,7 +23,7 @@ static glm::dvec3 mercatorToDir(float u, float v)
     glm::dvec3 p = {
         glm::cos(lat)*glm::cos(lon),
         glm::sin(lat),
-        -glm::cos(lat)*glm::sin(lon)
+        glm::cos(lat)*glm::sin(lon)
     };
     return p;
 }
@@ -57,7 +59,7 @@ static bool isBelowHorizon(const TileBounds& b, glm::dvec3 camPos, double R)
     // Distance of the camera from center of the earth
     double d = glm::length(camPos);
     if (d <= R) return false;
-    
+
     double angle = std::acos(std::clamp(glm::dot(b.centerDir, camPos / d), -1.0, 1.0));
     return angle > std::acos(R / d) + b.angularRadius;
 }
@@ -131,11 +133,13 @@ void CubeSphere::init(wgpu::Device& device, float radius, uint32_t resolution, w
     );
 }
 
-void CubeSphere::render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::vec3 cameraPos)
+void CubeSphere::render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::vec3 cameraPos, glm::mat4x4 M)
 {
     earthBindGroup.bind(pass, 0);
     pass.SetVertexBuffer(0, vertexBuffer, 0, vertexBuffer.GetSize());
     pass.SetIndexBuffer(indexBuffer, wgpu::IndexFormat::Uint32, 0, indexBuffer.GetSize());
+
+    Frustrum frustrum {M};
 
     cache.beginFrame();
     for (uint32_t y = 0; y < TILES_PER_SIDE; y++)
@@ -143,7 +147,12 @@ void CubeSphere::render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm
         for (uint32_t x = 0; x < TILES_PER_SIDE; x++)
         {
             TileBounds b = computeBounds(TEST_ZOOM, x, y);
-            if (isBelowHorizon(b, {cameraPos.x, cameraPos.y, -cameraPos.z}, PLANET_RADIUS))
+            if (isBelowHorizon(b, cameraPos, PLANET_RADIUS))
+            {
+                continue;
+            }
+
+            if (frustrum.outside(b, PLANET_RADIUS))
             {
                 continue;
             }

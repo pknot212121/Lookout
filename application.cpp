@@ -2,6 +2,7 @@
 #include "cube_sphere.h"
 #include "glm/ext/matrix_transform.hpp"
 #include <iostream>
+#include "glm/fwd.hpp"
 #include "webgpu/webgpu_cpp.h"
 #include <cstdint>
 #include <emscripten/emscripten.h>
@@ -227,7 +228,8 @@ void Application::renderFrame()
     auto pass = encoder.BeginRenderPass(&renderPass);
     pass.SetPipeline(pipeline);
 
-    earthSphere.render(pass, device, cameraPos);
+    glm::mat4x4 M = projectionMatrix * V;
+    earthSphere.render(pass, device, cameraPos, M);
     pass.End();
 
     auto commands = encoder.Finish();

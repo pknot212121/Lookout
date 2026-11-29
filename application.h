@@ -10,7 +10,7 @@
 #include <emscripten.h>
 #include <emscripten/html5.h>
 #include <emscripten/fetch.h>
-#include "cube_sphere.h"
+#include "planet_renderer.h"
 #include "depth_manager.hpp"
 #include "lookout_define.h"
 #include "lookout_struct.h"
@@ -73,4 +73,6 @@ class Application
         uint32_t lastBatchId = 0;
         double fetchCooldown = 0.0;
         bool firstClick = true;
+
+        uint32_t winHeight = WIN_HEIGHT;
 };

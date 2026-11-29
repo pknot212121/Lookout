@@ -18,6 +18,7 @@ struct TileKey
 {
     uint32_t z = 0, x = 0, y = 0;
     
+    TileKey() = default;
     TileKey(uint32_t z, uint32_t x, uint32_t y): z(z), x(x), y(y) {}
 
     static constexpr uint32_t COORD_BITS = 13;
@@ -74,7 +75,6 @@ class TileCache
     fetch_(std::move(fetch)),
     maxInFlight_(maxInFlight)
     {
-        std::cout << "SLOTCOUNT IS: " << slotCount << std::endl;
         freeSlots_.reserve(slotCount);
         for (uint32_t i = slotCount; i > 0; i--)
         {
@@ -82,10 +82,16 @@ class TileCache
         }
     }
 
+    int stateOf(const TileKey& k) const
+    {
+        auto it = entries_.find(k.pack());
+        return it == entries_.end() ? -1 : int(it->second.state);
+    }
+
     void beginFrame() {++frame_;}
     void request(const TileKey& k, float priority);
     void update(double uploadBudgetMs = 2.0);
-    std::vector<TileInstanceAttributes> getInstances(size_t maxCount);
+    std::optional<uint32_t> slotOf(const TileKey& k);
     uint32_t inFlight() const {return inFlight_;}
     size_t freeSlotsCount() const {return freeSlots_.size();}
 

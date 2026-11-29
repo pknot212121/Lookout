@@ -1,5 +1,7 @@
 #include "tile_cache.h"
 #include "gpu_utils.h"
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <algorithm>
 
@@ -27,30 +29,16 @@ void TileCache::update(double uploadBudgetMs)
     uploadDownloaded(uploadBudgetMs);
 }
 
-// Use this to prepare the instance buffer for tiles. 
-// I chose to handle this all on the side of a cache
-std::vector<TileInstanceAttributes> TileCache::getInstances(size_t maxCount)
+// This is kinda needed for tile cache to be an independent abstraction
+std::optional<uint32_t> TileCache::slotOf(const TileKey& k)
 {
-    std::vector<TileInstanceAttributes> instances;
-    for (auto& [p, e] : entries_)
+    auto it = entries_.find(k.pack());
+    if (it == entries_.end() || it->second.state != State::Ready)
     {
-        if (e.state != State::Ready || e.requestedFrame != frame_) 
-        {
-            continue;
-        }
-
-        // better to have some unloaded chunks than let it crash
-        if (instances.size() >= maxCount) 
-        {
-            break;
-        }
-
-        TileKey key = TileKey::unpack(p);
-        e.lastUsed = frame_;
-        instances.push_back({key.z, key.x, key.y, e.slot});
+        return std::nullopt;
     }
-
-    return instances;
+    it->second.lastUsed = frame_;
+    return it->second.slot;
 }
 
 // It fetches all tiles in a queue and clears unwanted elements from the cache

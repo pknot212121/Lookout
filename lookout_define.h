@@ -28,3 +28,7 @@ constexpr uint32_t MAX_TILES = 256;
 constexpr uint32_t TEX_SIZE = 256;
 constexpr uint32_t TEST_ZOOM = 5;
 constexpr uint32_t TILES_PER_SIDE = 1u << TEST_ZOOM;
+
+constexpr double DIVIDE_THRESHOLD = 1.2;
+constexpr uint32_t MIN_ZOOM = 3;
+constexpr uint32_t MAX_ZOOM = 8;

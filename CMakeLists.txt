@@ -65,8 +65,8 @@ add_executable(App
     plane.cpp
     glb_reader.h
     glb_reader.cpp
-    cube_sphere.h
-    cube_sphere.cpp
+    planet_renderer.h
+    planet_renderer.cpp
     bindgroup_manager.h
     vertex_layout.hpp
     timer.h
@@ -75,6 +75,8 @@ add_executable(App
     depth_manager.hpp
     mbtiles_reader.h
     mbtiles_reader.cpp
+    tile_math.hpp
+    tile_selector.h
 )
 
 set_property(TARGET App APPEND PROPERTY 

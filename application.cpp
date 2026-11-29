@@ -1,5 +1,4 @@
 #include "application.h"
-#include "cube_sphere.h"
 #include "glm/ext/matrix_transform.hpp"
 #include <iostream>
 #include "glm/fwd.hpp"
@@ -229,7 +228,7 @@ void Application::renderFrame()
     pass.SetPipeline(pipeline);
 
     glm::mat4x4 M = projectionMatrix * V;
-    earthSphere.render(pass, device, cameraPos, M);
+    earthSphere.render(pass, device, cameraPos, M, winHeight);
     pass.End();
 
     auto commands = encoder.Finish();
@@ -300,6 +299,7 @@ void Application::onResize(uint32_t width, uint32_t height)
         .presentMode = wgpu::PresentMode::Fifo,
     };
     surface.Configure(&config);
+    winHeight = height;
     depthManager = std::make_unique<DepthManager>(DEPTH_TEXTURE_FORMAT, device, width, height);
     float aspect = static_cast<float>(width) / static_cast<float>(height);
     projectionMatrix = glm::perspective(FOV, aspect, 0.01f, 1000.0f);

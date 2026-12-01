@@ -8,6 +8,7 @@
 #include "lookout_struct.h"
 #include "tile_cache.h"
 #include "tile_math.hpp"
+#include <iostream>
 
 // This struct only exists to store the state of the frustrum planes
 // It all could have been a function but this is slightly faster
@@ -105,11 +106,6 @@ class TileSelector
                 visit(TileKey(MIN_ZOOM, x, y));
             }
         }
-        // std::cout << "roots:";
-        // for (uint32_t y = 0; y < n; y++)
-        //     for (uint32_t x = 0; x < n; x++)
-        //         std::cout << " " << cache.stateOf(TileKey(MIN_ZOOM, x, y));
-        // std::cout << " | ready=" << out.size() << " free=" << cache.freeSlotsCount() << "\n";
     }
 
     private:

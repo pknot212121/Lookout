@@ -64,6 +64,7 @@ class Application
 
         float yaw = 0.0f;
         float pitch = 0.0f;
+        float speed = 1.0f;
         bool arePlanesVisible = false;
         glm::vec3 cameraPos = {0.0f, 0.0f, 200.0f};
         float cameraDistance = 200.0f;

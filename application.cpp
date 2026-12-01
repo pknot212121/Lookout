@@ -1,7 +1,10 @@
 #include "application.h"
+#include "glm/exponential.hpp"
 #include "glm/ext/matrix_transform.hpp"
 #include <iostream>
+#include "glm/ext/vector_common.hpp"
 #include "glm/fwd.hpp"
+#include "lookout_define.h"
 #include "webgpu/webgpu_cpp.h"
 #include <cstdint>
 #include <emscripten/emscripten.h>
@@ -169,7 +172,7 @@ void Application::onDeviceReady(wgpu::RequestDeviceStatus status, wgpu::Device d
     surface.GetCapabilities(adapter, &capabilities);
     surfaceFormat = capabilities.formats[0];
 
-    fetchPlanesOnDemand();
+    //fetchPlanesOnDemand();
     initializeBuffers();
     initializePipeline();
     fetchCooldown = LONG_FETCH_COOLDOWN;
@@ -196,7 +199,7 @@ void Application::renderFrame()
 
     processInput(dt);
 
-    if (fetchCooldown < 0.0) fetchPlanesOnDemand();
+    //if (fetchCooldown < 0.0) fetchPlanesOnDemand();
 
     glm::mat4x4 V = glm::lookAt(cameraPos, CENTER_POINT, CAMERA_UP);
     MyUniforms uniformValues {
@@ -307,21 +310,44 @@ void Application::onResize(uint32_t width, uint32_t height)
 
 void Application::processInput(float dt)
 {
-    float speed = CAMERA_SPEED * dt;
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-        yaw += speed;
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-        yaw -= speed;
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-        pitch += speed;
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-        pitch -= speed;
+    float h = cameraDistance - PLANET_RADIUS - MIN_ALTITUDE;
+        
     if (glfwGetKey(window, GLFW_KEY_K) == GLFW_PRESS)
-        cameraDistance -= speed * 100.0f;
+    {
+        h *= glm::exp(-ZOOM_FACTOR * dt);
+    }
+        
     if (glfwGetKey(window, GLFW_KEY_L) == GLFW_PRESS)
-        cameraDistance += speed * 100.0f;
-    if (glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS)
-        arePlanesVisible = !arePlanesVisible;
+    {
+        h *= glm::exp(ZOOM_FACTOR * dt);
+    }
+
+    h = glm::clamp(h, 0.0f, MAX_ALTITUDE);
+    cameraDistance = PLANET_RADIUS + MIN_ALTITUDE + h;
+
+    float rotFactor = glm::clamp(h / PLANET_RADIUS, 0.0002f, 1.0f);
+    float rotSpeed = CAMERA_SPEED * dt * rotFactor;
+
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+    {
+        yaw += rotSpeed;
+    }
+        
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+    {
+        yaw -= rotSpeed;
+    }
+        
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+    {
+        pitch += rotSpeed;
+    }
+        
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+    {
+        pitch -= rotSpeed;
+    }
+        
     pitch = glm::clamp(pitch, -MAX_PITCH, MAX_PITCH);
     updateCameraPosition();
 }

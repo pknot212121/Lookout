@@ -31,4 +31,8 @@ constexpr uint32_t TILES_PER_SIDE = 1u << TEST_ZOOM;
 
 constexpr double DIVIDE_THRESHOLD = 1.2;
 constexpr uint32_t MIN_ZOOM = 3;
-constexpr uint32_t MAX_ZOOM = 8;
+constexpr uint32_t MAX_ZOOM = 13;
+
+constexpr float ZOOM_FACTOR = 1.3f;
+constexpr float MIN_ALTITUDE = 10.0f;
+constexpr float MAX_ALTITUDE = 500.0f;

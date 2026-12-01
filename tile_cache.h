@@ -9,8 +9,6 @@
 #include <vector>
 #include "webgpu/webgpu_cpp.h"
 #include <stb_image.h>
-#include <iostream>
-#include "lookout_struct.h"
 
 // A way of hashing coordinates of a tile onto a one uint32_t
 // | 6 bits - z |    13 bits x    |    13 bits  y   |

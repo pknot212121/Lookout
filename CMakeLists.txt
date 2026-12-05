@@ -77,6 +77,7 @@ add_executable(App
     mbtiles_reader.cpp
     tile_math.hpp
     tile_selector.h
+    tile_selector.cpp
 )
 
 set_property(TARGET App APPEND PROPERTY 

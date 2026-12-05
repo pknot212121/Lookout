@@ -192,7 +192,6 @@ void TileCache::uploadDownloaded(double budgetMs)
             freeSlots_.push_back(*slot);
             continue;
         }
-        std::cerr << "Inserting tile: " << TileKey::unpack(k).z << '\n';
         gpuUtils::writeTextureLayer(device_, texture_, *slot, px, uint32_t(w), uint32_t(h));
         stbi_image_free(px);
 

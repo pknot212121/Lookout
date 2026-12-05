@@ -90,7 +90,7 @@ void CubeSphere::render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm
     std::vector<TileInstanceAttributes> tileData;
     selector.select(cameraPos, M, winHeight, cache, tileData);
 
-    cache.update(10.0);
+    cache.update(5.0);
     
     device.GetQueue().WriteBuffer(instanceBuffer, 0, tileData.data(), sizeof(TileInstanceAttributes) * tileData.size());
     instanceCount = tileData.size();

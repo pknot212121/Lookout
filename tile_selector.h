@@ -71,6 +71,7 @@ struct TileNode
     TileKey k;
     TileBounds b;
     double worldSize;
+    bool split = false;
 
     TileNode() = default;
 
@@ -82,115 +83,28 @@ struct TileNode
     }
 };
 
-static bool shouldSplit(const TileNode& n, const FrameContext& ctx, double R)
-{
-    double r = 2.0 * R * glm::sin(n.b.angularRadius / 2.0);
-    double dist = glm::length(ctx.camPos - R * n.b.centerDir) - r;
-    double pixels = n.worldSize * ctx.K / std::max(dist, 1e-3);
-    // Split condition - size in pixels must be greater than size in texels
-    return pixels > TEX_SIZE * DIVIDE_THRESHOLD;
-}
+/*
+This class manages new requests to the tile cache
 
+And it also stores tile borders so they only need to be computed 
+with an upper bound of MAX_NODES
+
+Starting from the tiles of MIN_ZOOM the visit function is called recursively
+to four of its children - working like a quadtree. It is pruned by culling.
+*/
 class TileSelector
 {
     public:
 
-    void select(glm::dvec3 camPos, const glm::mat4x4& M, uint32_t winHeight, TileCache& cache, std::vector<TileInstanceAttributes>& out)
-    {
-        FrameContext ctx {winHeight, M, camPos};
-        ctx_ = &ctx; cache_ = &cache; out_ = &out;
-        out.clear();
-        const uint32_t n = 1u << MIN_ZOOM;
-        for (uint32_t y = 0; y < n; y++)
-        {
-            for (uint32_t x = 0; x < n; x++)
-            {
-                visit(TileKey(MIN_ZOOM, x, y));
-            }
-        }
-    }
+    void select(glm::dvec3 camPos, const glm::mat4x4& M, uint32_t winHeight, TileCache& cache, std::vector<TileInstanceAttributes>& out);
 
     private:
 
-    void visit(const TileKey& key)
-    {
-        const TileNode& n = getNode(key);
-        if (isCulled(n))
-        {
-            return;
-        }
-
-        if (key.z < MAX_ZOOM && shouldSplit(n, *ctx_, PLANET_RADIUS))
-        {
-            const TileKey kids[4] = {
-                {key.z + 1, 2 * key.x, 2 * key.y},
-                {key.z + 1, 2 * key.x + 1, 2 * key.y},
-                {key.z + 1, 2 * key.x, 2 * key.y + 1},
-                {key.z + 1, 2 * key.x + 1, 2 * key.y + 1},
-            };
-
-            bool allReady = true;
-            for (const auto& c : kids)
-            {
-                TileNode cn = getNode(c);
-
-                if (isCulled(cn))
-                {
-                    continue;
-                }
-
-                cache_->request(c, priority(cn));
-
-                if (!cache_->slotOf(c))
-                {
-                    allReady = false;
-                }
-            }
-
-            if (allReady)
-            {
-                for (const auto& c : kids)
-                {
-                    visit(c);
-                }
-                return;
-            }
-        }
-
-        cache_->request(key, priority(n));
-        if (auto slot = cache_->slotOf(key))
-        {
-            if (out_->size() >= MAX_TILES)
-            {
-                std::cout << "TOO MUCH TILES!" << std::endl;
-                return;
-            }
-            out_->push_back({key.z, key.x, key.y, *slot});
-        }
-    }
-
-    const TileNode& getNode(const TileKey& key)
-    {
-        auto it = nodes_.find(key.pack());
-        if (it == nodes_.end())
-        {
-            it = nodes_.emplace(key.pack(), TileNode(key, PLANET_RADIUS)).first;
-        }
-        return it->second;
-    }
-
-    bool isCulled(const TileNode& n) const
-    {
-        return isBelowHorizon(n.b, ctx_->camPos, PLANET_RADIUS)
-            || ctx_->f.outside(n.b, PLANET_RADIUS);
-    }
-
-    float priority(const TileNode& n) const
-    {
-        double d = glm::length(ctx_->camPos);
-        double angle = std::acos(std::clamp(glm::dot(n.b.centerDir, ctx_->camPos / d), -1.0, 1.0));
-        return n.k.z * 10 + angle;
-    }
+    void visit(const TileKey& key);
+    TileNode& getNode(const TileKey& key);
+    bool isCulled(const TileNode& n) const;
+    float priority(const TileNode& n) const;
+    bool shouldSplit(const TileNode& n, const FrameContext& ctx, double R, double threshold) const;
 
     const FrameContext* ctx_ = nullptr;
     TileCache* cache_ = nullptr;

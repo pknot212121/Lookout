@@ -25,6 +25,20 @@ const metadata = Object.fromEntries(
   db.prepare("SELECT name, value FROM metadata").all().map((r) => [r.name, r.value])
 );
 
+const sharp = require("sharp");
+
+function isProgressive(buf) {
+  let i = 2;                                   // po FF D8
+  while (i + 4 < buf.length) {
+    if (buf[i] !== 0xff) return false;
+    const m = buf[i + 1];
+    if (m === 0xc2) return true;               // SOF2: progressive
+    if (m === 0xc0 || m === 0xc1) return false; // SOF0/SOF1: baseline
+    i += 2 + buf.readUInt16BE(i + 2);          // długość segmentu
+  }
+  return false;
+}
+
 const MIME = {
   png: "image/png",
   jpg: "image/jpeg",
@@ -60,7 +74,7 @@ function send(res, status, headers, body) {
   res.end(body);
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return send(res, 204, {});
   if (req.method !== "GET" && req.method !== "HEAD") {
     return send(res, 405, { Allow: "GET, HEAD, OPTIONS" });
@@ -100,7 +114,16 @@ const server = http.createServer((req, res) => {
 
   if (!row) return send(res, 404, { "Content-Type": "text/plain", "Cache-Control": "public, max-age=300" }, "No tile");
 
-  const data = row.tile_data;
+  let data = row.tile_data;
+
+  if (data[0] === 0xff && data[1] === 0xd8 && isProgressive(data)) {
+    try {
+      data = await sharp(data).jpeg({ quality: 90, progressive: false}).toBuffer()
+    } catch (err) {
+      console.error('Konwersja ${z}/${x}/${y} nie powiodła się: ', err.message);
+    }
+  }
+
   send(
     res,
     200,

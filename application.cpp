@@ -310,10 +310,22 @@ void Application::onResize(uint32_t width, uint32_t height)
 
 void Application::processInput(float dt)
 {
-    float h = cameraDistance - PLANET_RADIUS - MIN_ALTITUDE;
-        
+    // There has to be some minimum altitude because tile resolution is limited too
+    // And the sphere is not perfectfly uniform so on 0 altitude tiles cannot be seen
+    float h = cameraDistance - PLANET_RADIUS;
+       
     if (glfwGetKey(window, GLFW_KEY_K) == GLFW_PRESS)
     {
+        /*
+        We assume that the speed of a camera should be proportional to the distance from the
+        planet surface, so:
+
+        v = K * h
+        dh/h = K * h
+
+        And by solving the equation
+        h = e^(Kt) * h0
+        */ 
         h *= glm::exp(-ZOOM_FACTOR * dt);
     }
         
@@ -323,7 +335,7 @@ void Application::processInput(float dt)
     }
 
     h = glm::clamp(h, 0.0f, MAX_ALTITUDE);
-    cameraDistance = PLANET_RADIUS + MIN_ALTITUDE + h;
+    cameraDistance = PLANET_RADIUS + h;
 
     float rotFactor = glm::clamp(h / PLANET_RADIUS, 0.0002f, 1.0f);
     float rotSpeed = CAMERA_SPEED * dt * rotFactor;

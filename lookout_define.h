@@ -16,7 +16,7 @@ constexpr uint32_t MAX_PLANES = 30000;
 constexpr float LONG_FETCH_COOLDOWN = 122.0f;
 constexpr float SHORT_FETCH_COOLDOWN = 3.0f;
 constexpr uint32_t HEADER_OFFSET = 4;
-constexpr float PLANET_RADIUS = 90.0f;
+constexpr float PLANET_RADIUS = 100.0f;
 constexpr float ROTATION_SPEED = PI / 2.0f;
 constexpr float MAX_PITCH = PI / 2.0f - 0.01f;
 constexpr float ORBIT_RADIUS = 100.0f;
@@ -34,5 +34,4 @@ constexpr uint32_t MIN_ZOOM = 3;
 constexpr uint32_t MAX_ZOOM = 13;
 
 constexpr float ZOOM_FACTOR = 1.3f;
-constexpr float MIN_ALTITUDE = 10.0f;
 constexpr float MAX_ALTITUDE = 500.0f;

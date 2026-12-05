@@ -21,6 +21,7 @@ void TileCache::request(const TileKey& k, float priority)
     {
         e.state = State::Queued;
     }
+
 }
 
 void TileCache::update(double uploadBudgetMs)
@@ -168,7 +169,7 @@ void TileCache::uploadDownloaded(double budgetMs)
         {
             break;
         }
-        
+
         Entry& e = entries_.at(k);
         int w=0, h=0, ch=0;
         stbi_uc* px = stbi_load_from_memory(e.bytes.data(), int(e.bytes.size()), &w, &h, &ch, 4);
@@ -177,14 +178,21 @@ void TileCache::uploadDownloaded(double budgetMs)
         {
             const TileKey key = TileKey::unpack(k);
             std::cerr << "[TileCache] bad tile " << key.z << "/" << key.x << "/" << key.y << (px ? " (size " + std::to_string(w) + "x" + std::to_string(h) + ")" : " (decode)") << "\n";
-
+            if (!px)
+            {
+                std::cerr << "[TileCache] decode failed: " << stbi_failure_reason()
+                        << " | bytes=" << e.bytes.size();
+                for (size_t i = 0; i < std::min<size_t>(e.bytes.size(), 4); ++i)
+                    std::cerr << " " << std::hex << int(e.bytes[i]) << std::dec;
+                std::cerr << "\n";
+            }
             if (px) stbi_image_free(px);
             e.state = State::Empty;
             e.bytes = {};
             freeSlots_.push_back(*slot);
             continue;
         }
-
+        std::cerr << "Inserting tile: " << TileKey::unpack(k).z << '\n';
         gpuUtils::writeTextureLayer(device_, texture_, *slot, px, uint32_t(w), uint32_t(h));
         stbi_image_free(px);
 

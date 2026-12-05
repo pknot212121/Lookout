@@ -49,6 +49,7 @@ struct Frustrum
     }
 };
 
+// All the things that can be computed once a frame
 struct FrameContext
 {
     glm::dvec3 camPos;
@@ -86,6 +87,7 @@ static bool shouldSplit(const TileNode& n, const FrameContext& ctx, double R)
     double r = 2.0 * R * glm::sin(n.b.angularRadius / 2.0);
     double dist = glm::length(ctx.camPos - R * n.b.centerDir) - r;
     double pixels = n.worldSize * ctx.K / std::max(dist, 1e-3);
+    // Split condition - size in pixels must be greater than size in texels
     return pixels > TEX_SIZE * DIVIDE_THRESHOLD;
 }
 

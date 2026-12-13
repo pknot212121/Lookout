@@ -77,8 +77,8 @@ struct TileNode
 
     TileNode(TileKey k, double R)
     {
-        TileBounds b = computeBounds(k.z, k.x, k.y);
-        double worldSize = 2 * PI * R * glm::sqrt(1 - b.centerDir.y*b.centerDir.y) / static_cast<double>(1 << k.z);
+        TileBounds b = computeBounds(k.face, k.z, k.x, k.y);
+        double worldSize = glm::sqrt(2) * R * b.angularRadius;
         this->k = k; this->b = b; this->worldSize = worldSize;
     }
 };
@@ -109,5 +109,5 @@ class TileSelector
     const FrameContext* ctx_ = nullptr;
     TileCache* cache_ = nullptr;
     std::vector<TileInstanceAttributes>* out_ = nullptr;
-    std::unordered_map<uint32_t, TileNode> nodes_;
+    std::unordered_map<uint64_t, TileNode> nodes_;
 };

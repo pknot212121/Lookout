@@ -11,6 +11,7 @@ using FetchCb = std::function<void(bool ok, int status, std::vector<uint8_t> byt
 
 struct TileRequest
 {
+    uint32_t face;
     uint32_t z;
     uint32_t x;
     uint32_t y;
@@ -20,5 +21,5 @@ struct TileRequest
 class MBTilesReader {
 
 public:
-    void requestTile(uint32_t z, uint32_t x, uint32_t y, FetchCb cb);
+    void requestTile(uint32_t face, uint32_t z, uint32_t x, uint32_t y, FetchCb cb);
 };

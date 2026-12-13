@@ -17,7 +17,7 @@ struct VertexAttributes
 };
 
 struct TileInstanceAttributes {
-    uint32_t z, x, y, layer;
+    uint32_t face, z, x, y, layer;
 };
 
 struct MyUniforms

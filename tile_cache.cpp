@@ -45,7 +45,7 @@ std::optional<uint32_t> TileCache::slotOf(const TileKey& k)
 // It fetches all tiles in a queue and clears unwanted elements from the cache
 void TileCache::startFetches()
 {
-    std::vector<uint32_t> candidates;
+    std::vector<uint64_t> candidates;
 
     for (auto it = entries_.begin(); it != entries_.end();)
     {
@@ -75,13 +75,13 @@ void TileCache::startFetches()
     std::sort(
         candidates.begin(),
         candidates.end(),
-        [this](uint32_t a, uint32_t b)
+        [this](uint64_t a, uint64_t b)
         {
             return entries_.at(a).priority < entries_.at(b).priority;
         }
     );
 
-    for (uint32_t k : candidates)
+    for (uint64_t k : candidates)
     {
         if (inFlight_ >= maxInFlight_)
         {
@@ -91,7 +91,7 @@ void TileCache::startFetches()
     }
 }
 
-void TileCache::startFetch(uint32_t packed)
+void TileCache::startFetch(uint64_t packed)
 {
     entries_.at(packed).state = State::Loading;
 
@@ -105,7 +105,7 @@ void TileCache::startFetch(uint32_t packed)
 }
 
 // Handling the results of a fetch which means the resulting states of entries
-void TileCache::onFetched(uint32_t packed, bool ok, int status, std::vector<uint8_t> bytes)
+void TileCache::onFetched(uint64_t packed, bool ok, int status, std::vector<uint8_t> bytes)
 {
     --inFlight_;
     auto it = entries_.find(packed);
@@ -135,7 +135,7 @@ void TileCache::onFetched(uint32_t packed, bool ok, int status, std::vector<uint
 // Puts the downloaded images into the texture array
 void TileCache::uploadDownloaded(double budgetMs)
 {
-    std::vector<uint32_t> ready;
+    std::vector<uint64_t> ready;
     for (auto& [k, e] : entries_)
     {
         if (e.state == State::Downloaded && e.requestedFrame == frame_)
@@ -147,7 +147,7 @@ void TileCache::uploadDownloaded(double budgetMs)
     std::sort(
         ready.begin(),
         ready.end(),
-        [this](uint32_t a, uint32_t b)
+        [this](uint64_t a, uint64_t b)
         {
             return entries_.at(a).priority < entries_.at(b).priority;
         }
@@ -155,7 +155,7 @@ void TileCache::uploadDownloaded(double budgetMs)
 
     const double t0 = nowMs();
     bool first = true;
-    for (uint32_t k : ready)
+    for (uint64_t k : ready)
     {
         // The time budget is to not block all of the frame on uploading textures
         if (!first && nowMs() - t0 > budgetMs)
@@ -174,7 +174,7 @@ void TileCache::uploadDownloaded(double budgetMs)
         int w=0, h=0, ch=0;
         stbi_uc* px = stbi_load_from_memory(e.bytes.data(), int(e.bytes.size()), &w, &h, &ch, 4);
 
-        if (!px || uint32_t(w) != texSize_ || uint32_t(h) != texSize_)
+        if (!px || uint64_t(w) != texSize_ || uint64_t(h) != texSize_)
         {
             const TileKey key = TileKey::unpack(k);
             std::cerr << "[TileCache] bad tile " << key.z << "/" << key.x << "/" << key.y << (px ? " (size " + std::to_string(w) + "x" + std::to_string(h) + ")" : " (decode)") << "\n";
@@ -192,7 +192,7 @@ void TileCache::uploadDownloaded(double budgetMs)
             freeSlots_.push_back(*slot);
             continue;
         }
-        gpuUtils::writeTextureLayer(device_, texture_, *slot, px, uint32_t(w), uint32_t(h));
+        gpuUtils::writeTextureLayer(device_, texture_, *slot, px, uint64_t(w), uint64_t(h));
         stbi_image_free(px);
 
         e.slot = *slot;
@@ -207,7 +207,7 @@ std::optional<uint32_t> TileCache::acquireSlot()
 {
     if (!freeSlots_.empty())
     {
-        uint32_t s = freeSlots_.back();
+        uint64_t s = freeSlots_.back();
         freeSlots_.pop_back();
         return s;
     }
@@ -232,7 +232,7 @@ std::optional<uint32_t> TileCache::acquireSlot()
         return std::nullopt;
     }
 
-    uint32_t s = victim->second.slot;
+    uint64_t s = victim->second.slot;
     entries_.erase(victim);
     return s;
 }

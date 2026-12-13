@@ -39,3 +39,14 @@ constexpr float ZOOM_FACTOR = 1.3f;
 constexpr float MAX_ALTITUDE = 500.0f;
 
 constexpr uint32_t MAX_NODES = 30000;
+
+constexpr uint32_t FACE_COUNT = 6;
+
+constexpr std::array<glm::dvec3, 6> FACE_UP = {
+    glm::dvec3(0, 1, 0),   // Top
+    glm::dvec3(0, -1, 0),  // Bottom
+    glm::dvec3(1, 0, 0),   // Right
+    glm::dvec3(-1, 0, 0),  // Left
+    glm::dvec3(0, 0, 1),   // Front
+    glm::dvec3(0, 0, -1)   // Back
+};

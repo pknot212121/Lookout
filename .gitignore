@@ -8,5 +8,6 @@ dawn
 *.obj
 *.mtl
 *.jpg
+*.png
 *.tif
 *.glb

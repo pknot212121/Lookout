@@ -4,7 +4,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 project(App LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_BUILD_TYPE Release)
+set(CMAKE_BUILD_TYPE Debug)
 
 include(FetchContent)
 
@@ -104,6 +104,7 @@ if(EMSCRIPTEN)
         "-sASYNCIFY"
         "-sFETCH=1"
         "-sASSERTIONS=1"
+        "-sNO_DISABLE_EXCEPTION_CATCHING=1"
         "-sINITIAL_MEMORY=33554432"
         "--preload-file" "${CMAKE_CURRENT_SOURCE_DIR}/resources@resources"
         "--shell-file" "${CMAKE_CURRENT_SOURCE_DIR}/shell.html"

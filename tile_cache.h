@@ -10,23 +10,23 @@
 #include "webgpu/webgpu_cpp.h"
 #include <stb_image.h>
 
-// A way of hashing coordinates of a tile onto a one uint32_t
-// | 6 bits - z |    13 bits x    |    13 bits  y   |
+// A way of hashing coordinates of a tile onto a one uint64_t
+//  |  16 bits - face  |   16 bits - z   |    16 bits x    |    16 bits  y   |
 struct TileKey
 {
-    uint32_t z = 0, x = 0, y = 0;
+    uint64_t face = 0, z = 0, x = 0, y = 0;
     
     TileKey() = default;
-    TileKey(uint32_t z, uint32_t x, uint32_t y): z(z), x(x), y(y) {}
+    TileKey(uint64_t face, uint64_t z, uint64_t x, uint64_t y): face(face), z(z), x(x), y(y) {}
 
-    static constexpr uint32_t COORD_BITS = 13;
-    static constexpr uint32_t COORD_MASK = (1u << COORD_BITS) - 1;
+    static constexpr uint32_t COORD_BITS = 16;
+    static constexpr uint64_t COORD_MASK = (1u << COORD_BITS) - 1;
 
-    uint32_t pack() const { return (z << (2 * COORD_BITS)) | (x << COORD_BITS) | y; }
+    uint64_t pack() const { return (face << (3 * COORD_BITS) | z << (2 * COORD_BITS)) | (x << COORD_BITS) | y; }
 
-    static TileKey unpack(uint32_t p)
+    static TileKey unpack(uint64_t p)
     {
-        return { p >> (2 * COORD_BITS), (p >> COORD_BITS) & COORD_MASK, p & COORD_MASK };
+        return {p >> (3 * COORD_BITS),p >> (2 * COORD_BITS) & COORD_MASK, (p >> COORD_BITS) & COORD_MASK, p & COORD_MASK };
     }
 };
 
@@ -118,8 +118,8 @@ class TileCache
     }
 
     void startFetches();
-    void startFetch(uint32_t packed);
-    void onFetched(uint32_t packed, bool ok, int status, std::vector<uint8_t> bytes);
+    void startFetch(uint64_t packed);
+    void onFetched(uint64_t packed, bool ok, int status, std::vector<uint8_t> bytes);
     void uploadDownloaded(double budgetMs);
     std::optional<uint32_t> acquireSlot();
 
@@ -129,7 +129,7 @@ class TileCache
     FetchFn fetch_;
     uint32_t maxInFlight_;
 
-    std::unordered_map<uint32_t, Entry> entries_;
+    std::unordered_map<uint64_t, Entry> entries_;
     std::vector<uint32_t> freeSlots_;
     uint32_t inFlight_ = 0;
     uint64_t frame_ = 0;

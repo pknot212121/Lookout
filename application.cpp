@@ -75,8 +75,8 @@ void Application::initializePipeline()
 {
     Timer t2("initializePipeline");
     assert(surfaceFormat != wgpu::TextureFormat::Undefined);
-    assert(vertexBuffer);
-    auto shader = gpuUtils::loadShaderModule(RESOURCE_DIR "/tile_shader.wgsl", device);
+    //assert(vertexBuffer);
+    auto shader = gpuUtils::loadShaderModule(RESOURCE_DIR "/cube_shader.wgsl", device);
     assert(shader);
     wgpu::ColorTargetState target{.format = surfaceFormat,};
 

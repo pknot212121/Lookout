@@ -74,7 +74,7 @@ void CubeSphere::init(wgpu::Device& device, float radius, uint32_t resolution, w
         TEX_SIZE,
         [this](const TileKey& k, TileCache::FetchResult r)
         {
-            tileReader.requestTile(k.z, k.x, k.y, std::move(r));
+            tileReader.requestTile(k.face, k.z, k.x, k.y, std::move(r));
         } 
     );
 }

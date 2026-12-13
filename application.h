@@ -46,8 +46,8 @@ class Application
         BindGroupManager mainBindGroup;
         TextureResource planeTexture;
         
-        wgpu::Buffer vertexBuffer;
-        wgpu::Buffer indexBuffer;
+        // wgpu::Buffer vertexBuffer;
+        // wgpu::Buffer indexBuffer;
         wgpu::Buffer instanceBuffer;
         wgpu::Buffer uniformBuffer;
         wgpu::Buffer earthInstanceBuffer;

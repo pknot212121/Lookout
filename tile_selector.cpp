@@ -1,5 +1,7 @@
 #include "tile_selector.h"
 #include "lookout_define.h"
+#include <cstdint>
+#include <cstdio>
 
 bool TileSelector::shouldSplit(const TileNode& n, const FrameContext& ctx, double R, double threshold) const
 {
@@ -23,11 +25,14 @@ void TileSelector::select(glm::dvec3 camPos, const glm::mat4x4& M, uint32_t winH
     ctx_ = &ctx; cache_ = &cache; out_ = &out;
     out.clear();
     const uint32_t n = 1u << MIN_ZOOM;
-    for (uint32_t y = 0; y < n; y++)
+    for (uint32_t f = 0; f < FACE_COUNT; f++)
     {
-        for (uint32_t x = 0; x < n; x++)
+        for (uint32_t y = 0; y < n; y++)
         {
-            visit(TileKey(MIN_ZOOM, x, y));
+            for (uint32_t x = 0; x < n; x++)
+            {
+                visit(TileKey(f,MIN_ZOOM, x, y));
+            }
         }
     }
 }
@@ -48,10 +53,10 @@ void TileSelector::visit(const TileKey& key)
     if (n.split)
     {
         const TileKey kids[4] = {
-            {key.z + 1, 2 * key.x, 2 * key.y},
-            {key.z + 1, 2 * key.x + 1, 2 * key.y},
-            {key.z + 1, 2 * key.x, 2 * key.y + 1},
-            {key.z + 1, 2 * key.x + 1, 2 * key.y + 1},
+            {key.face, key.z + 1, 2 * key.x, 2 * key.y},
+            {key.face, key.z + 1, 2 * key.x + 1, 2 * key.y},
+            {key.face, key.z + 1, 2 * key.x, 2 * key.y + 1},
+            {key.face, key.z + 1, 2 * key.x + 1, 2 * key.y + 1},
         };
 
         bool allReady = true;
@@ -93,7 +98,7 @@ void TileSelector::visit(const TileKey& key)
             std::cout << "TOO MUCH TILES!" << std::endl;
             return;
         }
-        out_->push_back({key.z, key.x, key.y, *slot});
+        out_->push_back({static_cast<uint32_t>(key.face), static_cast<uint32_t>(key.z), static_cast<uint32_t>(key.x), static_cast<uint32_t>(key.y), *slot});
     }
 }
 

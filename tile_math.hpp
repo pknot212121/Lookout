@@ -1,7 +1,45 @@
 #pragma once
+#include <array>
+#include <cstdint>
 #include <glm/glm.hpp>
 #include "lookout_struct.h"
 #include "lookout_define.h"
+
+static glm::dvec3 cubeToSphere(const glm::dvec3& p, double radius)
+{
+    double x2 = p.x * p.x;
+    double y2 = p.y * p.y;
+    double z2 = p.z * p.z;
+
+    glm::dvec3 s;
+    s.x = p.x * glm::sqrt(1.0 - (y2 * 0.5) - (z2 * 0.5) + ((y2 * z2) / 3.0));
+    s.y = p.y * glm::sqrt(1.0 - (z2 * 0.5) - (x2 * 0.5) + ((z2 * x2) / 3.0));
+    s.z = p.z * glm::sqrt(1.0 - (x2 * 0.5) - (y2 * 0.5) + ((x2 * y2) / 3.0));
+
+    return s * radius;
+}
+
+static glm::dvec2 calculateUV(const glm::dvec3& normal)
+{
+    double u = 0.5 + (std::atan2(normal.z, normal.x) / (2.0 * PI));
+    double v = 0.5 - (std::asin(normal.y) / PI);
+    return { u, v };
+}
+
+static glm::dvec3 cubeToDir(uint32_t f, double u, double v)
+{
+    
+    glm::dvec3 axisA = glm::dvec3(FACE_UP[f].y, FACE_UP[f].z, FACE_UP[f].x);
+    glm::dvec3 axisB = glm::cross(FACE_UP[f], axisA);
+
+    glm::dvec3 pointOnCube = FACE_UP[f] + (u - 0.5) * 2.0 * axisA 
+                                    + (v - 0.5) * 2.0 * axisB;
+
+    glm::dvec3 pointOnSphere = cubeToSphere(pointOnCube, PLANET_RADIUS);
+    glm::dvec3 normal = glm::normalize(pointOnSphere);
+
+    return normal;
+}
 
 static glm::dvec3 mercatorToDir(float u, float v)
 {
@@ -16,11 +54,11 @@ static glm::dvec3 mercatorToDir(float u, float v)
     return p;
 }
 
-static TileBounds computeBounds(uint32_t z, uint32_t x, uint32_t y)
+static TileBounds computeBounds(uint32_t f, uint32_t z, uint32_t x, uint32_t y)
 {
     double n = (1u << z);
     auto dir = [&](double fx, double fy) {
-        return mercatorToDir((x+fx)/n, (y+fy)/n);
+        return cubeToDir(f, (x+fx)/n, (y+fy)/n);
     };
 
     TileBounds b;

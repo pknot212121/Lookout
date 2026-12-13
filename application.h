@@ -1,6 +1,7 @@
 #include <cstdint>
 #include <memory>
 #include <GLFW/glfw3.h>
+#include "airplane_renderer.h"
 #include "plane.h"
 #include "glb_reader.h"
 #include "bindgroup_manager.h"
@@ -24,6 +25,7 @@ class Application
         void initializePipeline();
         bool initializeGLFW();
         bool initialize();
+
         void renderFrame();
         void updateCameraPosition();
         void fetchPlanesOnDemand();
@@ -40,26 +42,19 @@ class Application
         wgpu::Surface surface;
         wgpu::Adapter adapter;
         wgpu::Device device;
-        DepthManager depthManager;
-        BindGroupManager mainBindGroup;
-        TextureResource planeTexture;
         
+        DepthManager depthManager;
         wgpu::Buffer uniformBuffer;
-        wgpu::Buffer earthInstanceBuffer;
 
         PlanetRenderer planetRenderer;
-
-        TextureResource earthTexture;
+        AirplaneRenderer airplaneRenderer;
         
-        uint32_t indexCount = 0;
         uint16_t planesCount = 0;
         Airplane planes[MAX_PLANES];
-        glm::mat4 instanceData[MAX_PLANES];
         glm::mat4x4 projectionMatrix;
 
         float yaw = 0.0f;
         float pitch = 0.0f;
-        bool arePlanesVisible = false;
         glm::vec3 cameraPos = {0.0f, 0.0f, 200.0f};
         float cameraDistance = 200.0f;
         glm::vec2 lastXY = {WIN_WIDTH / 2.0f, WIN_HEIGHT / 2.0f};

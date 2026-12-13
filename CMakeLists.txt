@@ -80,6 +80,7 @@ add_executable(App
     tile_math.hpp
     tile_selector.h
     tile_selector.cpp
+    app_clock.h
 )
 
 set_property(TARGET App APPEND PROPERTY 

@@ -4,11 +4,13 @@
 #include <iostream>
 #include "glm/ext/vector_common.hpp"
 #include "glm/fwd.hpp"
+#include "gpu_utils.h"
 #include "lookout_define.h"
 #include "webgpu/webgpu_cpp.h"
 #include <cstdint>
 #include <emscripten/emscripten.h>
 #include "timer.h"
+#include "app_clock.h"
 
 bool Application::initializeGLFW()
 {
@@ -56,6 +58,7 @@ void Application::initializeBuffers()
     uniformBuffer = gpuUtils::createBuffer(device, "uniform_buffer",
     sizeof(MyUniforms), wgpu::BufferUsage::Uniform);
     planetRenderer.init(device, PLANET_RADIUS, 64, uniformBuffer);
+    airplaneRenderer.init(device, uniformBuffer, RESOURCE_DIR "/tracedPlane.png");
 
     wgpu::Limits limits;
     device.GetLimits(&limits);
@@ -66,6 +69,11 @@ void Application::initializeBuffers()
     MyUniforms uniformValues {
         .projectionMatrix = P,
         .viewMatrix = V,
+        .cameraPos = cameraPos,
+        .time = AppClock::now(),
+        .viewportHeight = static_cast<float>(winHeight),
+        .planeSizePx = PLANE_IMAGE_SIZE,
+
     };
 
     device.GetQueue().WriteBuffer(uniformBuffer, 0, &uniformValues, sizeof(MyUniforms));
@@ -80,6 +88,9 @@ void Application::initializePipeline()
     assert(shader);
     depthManager = DepthManager(DEPTH_TEXTURE_FORMAT, device, WIN_WIDTH, WIN_HEIGHT);
     planetRenderer.initializePipeline(device, shader, surfaceFormat, depthManager);
+
+    auto airplaneShader = gpuUtils::loadShaderModule(RESOURCE_DIR "/plane_instance_shader.wgsl", device);
+    airplaneRenderer.initializePipeline(device, airplaneShader, surfaceFormat, depthManager);
 }
 
 bool Application::initialize()
@@ -141,9 +152,9 @@ void Application::onDeviceReady(wgpu::RequestDeviceStatus status, wgpu::Device d
     surface.GetCapabilities(adapter, &capabilities);
     surfaceFormat = capabilities.formats[0];
 
-    //fetchPlanesOnDemand();
     initializeBuffers();
     initializePipeline();
+    fetchPlanesOnDemand();
     fetchCooldown = LONG_FETCH_COOLDOWN;
     onWindowResize(0, nullptr, this);
     emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_TRUE, onWindowResize);
@@ -168,12 +179,20 @@ void Application::renderFrame()
 
     processInput(dt);
 
-    //if (fetchCooldown < 0.0) fetchPlanesOnDemand();
+    if (fetchCooldown < 0.0)
+    {
+        fetchPlanesOnDemand();
+    }
 
     glm::mat4x4 V = glm::lookAt(cameraPos, CENTER_POINT, CAMERA_UP);
     MyUniforms uniformValues {
         .projectionMatrix = projectionMatrix,
         .viewMatrix = V,
+        .cameraPos = cameraPos,
+        .time = AppClock::now(),
+        .viewportHeight = static_cast<float>(winHeight),
+        .planeSizePx = PLANE_IMAGE_SIZE,
+
     };
     device.GetQueue().WriteBuffer(uniformBuffer, 0, &uniformValues, sizeof(MyUniforms));
 
@@ -201,6 +220,10 @@ void Application::renderFrame()
 
     glm::mat4x4 M = projectionMatrix * V;
     planetRenderer.render(pass, device, cameraPos, M, winHeight);
+
+    pass.SetPipeline(airplaneRenderer.getPipeline());
+    airplaneRenderer.render(pass, device);
+
     pass.End();
 
     auto commands = encoder.Finish();
@@ -241,17 +264,7 @@ void Application::updatePlanes(const float* data, int sizeInBytes)
 
     lastBatchId = newBatchId;
     fetchCooldown = LONG_FETCH_COOLDOWN;
-    planesCount = 0;
-    for (int i = 0; i < ((sizeInBytes - HEADER_OFFSET) / (4 * sizeof(float))); i++)
-    {
-        Airplane plane{};
-        plane.setFlightData(
-            {data[i * 4 + 1], data[i * 4 + 2]},
-            data[i * 4 + 3],
-            data[i * 4 + 4]);
-        planes[i] = plane;
-        planesCount++;
-    }
+    airplaneRenderer.update(data, sizeInBytes);
     std::cout << "[Fetch] New data loaded. New fetch in 2 minutes..." << std::endl;
 }
 

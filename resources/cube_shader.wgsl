@@ -1,6 +1,12 @@
 struct GlobalUniforms {
     projectionMatrix: mat4x4f,
     viewMatrix: mat4x4f,
+
+    //unused here
+    cameraPos: vec3f,
+    time: u32,
+    viewportHeight: f32,
+    planeSizePx: f32,
 };
 
 struct TileData {

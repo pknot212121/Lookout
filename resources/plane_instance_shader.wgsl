@@ -11,7 +11,7 @@ struct GlobalUniforms
 
     // This is for stable angle extarpolation
     // TODO: replace it with kalman filters later
-    time: f32,
+    time: u32,
 
     // This is for calculating the current plane size
     viewportHeight: f32,
@@ -29,7 +29,7 @@ struct Plane
     speed: f32,
 
     // last measurement time
-    t0: f32,
+    t0: u32,
 };
 
 @group(0) @binding(0) var<uniform> globals: GlobalUniforms;
@@ -37,7 +37,7 @@ struct Plane
 @group(0) @binding(2) var planeTex: texture_2d<f32>;
 @group(0) @binding(3) var planeSampler: sampler;
 
-const RADIUS = 100.0;
+const RADIUS = 100.3;
 
 struct VertexOutput
 {
@@ -61,7 +61,12 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
     let f0 = north * cos(plane.heading) + east * sin(plane.heading);
 
     // extrapolation
-    let d = plane.speed * (globals.time - plane.t0);
+    var dt = globals.time - plane.t0;
+    if (globals.time < plane.t0)
+    {
+        dt = 0;
+    }
+    let d = plane.speed * f32(dt);
     let p = p0*cos(d) + f0*sin(d);
     let fwd = f0*cos(d) - p0*sin(d);
     let right = cross(fwd, p);

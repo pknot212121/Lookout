@@ -1,0 +1,89 @@
+#include "airplane_renderer.h"
+#include "gpu_utils.h"
+#include "lookout_define.h"
+#include "lookout_struct.h"
+#include "webgpu/webgpu_cpp.h"
+#include "app_clock.h"
+#include <chrono>
+#include <cstdint>
+
+void AirplaneRenderer::init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, const char* imagePath)
+{
+    // Instance buffer is needed for tile data parameters in a final texture
+    instanceBuffer = gpuUtils::createBuffer(
+        device, 
+        "earth_instance_buffer", 
+        MAX_PLANES * sizeof(PlaneInstanceAttributes), 
+        wgpu::BufferUsage::Storage | wgpu::BufferUsage::CopyDst
+    );
+    airplaneTexture = gpuUtils::loadTextureFromFile(device, imagePath);
+
+
+    airplaneBindGroup.addBuffer(0, uniformBuffer, sizeof(MyUniforms), wgpu::BufferBindingType::Uniform);
+    airplaneBindGroup.addBuffer(1, instanceBuffer, MAX_TILES * sizeof(TileInstanceAttributes), wgpu::BufferBindingType::ReadOnlyStorage, wgpu::ShaderStage::Vertex);
+    airplaneBindGroup.addTexture(2, airplaneTexture.view, wgpu::TextureSampleType::Float, wgpu::TextureViewDimension::e2D);
+    airplaneBindGroup.addSampler(3, airplaneTexture.sampler);
+    airplaneBindGroup.build(device);
+}
+
+void AirplaneRenderer::initializePipeline(
+        wgpu::Device& device,
+        wgpu::ShaderModule shader,
+        wgpu::TextureFormat surfaceFormat,
+        DepthManager& manager
+    )
+{
+    wgpu::ColorTargetState target{.format = surfaceFormat,};
+
+    wgpu::FragmentState fragState {
+        .module = shader,
+        .entryPoint = "fs",
+        .constants = nullptr,
+        .targetCount = 1,
+        .targets = &target,
+    };
+
+    wgpu::BindGroupLayout bindGroupLayout = getBindGroupLayout();
+    wgpu::PipelineLayoutDescriptor layoutDesc {
+        .bindGroupLayoutCount = 1,
+        .bindGroupLayouts = (wgpu::BindGroupLayout*)&bindGroupLayout,
+    };
+
+    auto layout = device.CreatePipelineLayout(&layoutDesc);
+    wgpu::RenderPipelineDescriptor pipelineDesc {
+        .label = "Main render pipeline",
+        .layout = layout,
+        .vertex = {
+            .module = shader,
+            .entryPoint = "vs",
+            .constants = nullptr,
+        },
+
+        .depthStencil = manager.getDepthStencilState(),
+        .fragment = &fragState,
+    };
+    pipelineDesc.primitive.topology = wgpu::PrimitiveTopology::TriangleStrip,
+
+    pipeline = device.CreateRenderPipeline(&pipelineDesc);
+}
+
+void AirplaneRenderer::update(const float* data, int sizeInBytes)
+{
+    airplaneCount = (sizeInBytes - HEADER_OFFSET) / (4 * sizeof(float));
+    for (int i = 0; i < airplaneCount; i++)
+    {
+        float lat = data[i*4+1];
+        float lon = data[i*4+2];
+        float speed = (data[i*4+3] / REAL_EARTH_RADIUS_METERS);
+        float heading = data[i*4+4];
+        uint32_t t0 = AppClock::now();
+        airplaneData[i] = {lat, lon, heading, speed, t0};
+    }
+}
+
+void AirplaneRenderer::render(wgpu::RenderPassEncoder& pass, wgpu::Device& device)
+{
+    airplaneBindGroup.bind(pass, 0);
+    device.GetQueue().WriteBuffer(instanceBuffer, 0, airplaneData, sizeof(PlaneInstanceAttributes) * airplaneCount);
+    pass.Draw(4, airplaneCount);
+}

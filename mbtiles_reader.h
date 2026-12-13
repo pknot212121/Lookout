@@ -1,3 +1,4 @@
+#pragma once
 #include <cstdint>
 #include <emscripten/emscripten.h>
 #include <emscripten/html5.h>

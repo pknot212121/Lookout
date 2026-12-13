@@ -50,3 +50,5 @@ constexpr std::array<glm::dvec3, 6> FACE_UP = {
     glm::dvec3(0, 0, 1),   // Front
     glm::dvec3(0, 0, -1)   // Back
 };
+
+constexpr float PLANE_IMAGE_SIZE = 14.0f;

@@ -55,7 +55,7 @@ void Application::initializeBuffers()
     
     uniformBuffer = gpuUtils::createBuffer(device, "uniform_buffer",
     sizeof(MyUniforms), wgpu::BufferUsage::Uniform);
-    earthSphere.init(device, PLANET_RADIUS, 64, uniformBuffer);
+    planetRenderer.init(device, PLANET_RADIUS, 64, uniformBuffer);
 
     wgpu::Limits limits;
     device.GetLimits(&limits);
@@ -78,39 +78,8 @@ void Application::initializePipeline()
     //assert(vertexBuffer);
     auto shader = gpuUtils::loadShaderModule(RESOURCE_DIR "/cube_shader.wgsl", device);
     assert(shader);
-    wgpu::ColorTargetState target{.format = surfaceFormat,};
-
-    depthManager = std::make_unique<DepthManager>(DEPTH_TEXTURE_FORMAT, device, WIN_WIDTH, WIN_HEIGHT);
-
-    wgpu::FragmentState fragState {
-        .module = shader,
-        .entryPoint = "fs",
-        .constants = nullptr,
-        .targetCount = 1,
-        .targets = &target,
-    };
-
-    wgpu::BindGroupLayout bindGroupLayout = earthSphere.getBindGroupLayout();
-    wgpu::PipelineLayoutDescriptor layoutDesc {
-        .bindGroupLayoutCount = 1,
-        .bindGroupLayouts = (wgpu::BindGroupLayout*)&bindGroupLayout,
-    };
-
-    auto layout = device.CreatePipelineLayout(&layoutDesc);
-    wgpu::RenderPipelineDescriptor pipelineDesc {
-        .label = "Main render pipeline",
-        .layout = layout,
-        .vertex = {
-            .module = shader,
-            .entryPoint = "vs",
-            .constants = nullptr,
-            .bufferCount = 1,
-            .buffers = earthSphere.getVertexLayout(),
-        },
-        .depthStencil = depthManager->getDepthStencilState(),
-        .fragment = &fragState,
-    };
-    pipeline = device.CreateRenderPipeline(&pipelineDesc);
+    depthManager = DepthManager(DEPTH_TEXTURE_FORMAT, device, WIN_WIDTH, WIN_HEIGHT);
+    planetRenderer.initializePipeline(device, shader, surfaceFormat, depthManager);
 }
 
 bool Application::initialize()
@@ -186,7 +155,7 @@ void Application::onDeviceReady(wgpu::RequestDeviceStatus status, wgpu::Device d
 
 void Application::renderFrame()
 {
-    assert(device && pipeline);
+    assert(device);
     glfwPollEvents();
 
     double currentTime = emscripten_get_now();
@@ -224,14 +193,14 @@ void Application::renderFrame()
     wgpu::RenderPassDescriptor renderPass {
         .colorAttachmentCount = 1,
         .colorAttachments = &attachment,
-        .depthStencilAttachment = depthManager->getDepthAttachment(),
+        .depthStencilAttachment = depthManager.getDepthAttachment(),
     };
 
     auto pass = encoder.BeginRenderPass(&renderPass);
-    pass.SetPipeline(pipeline);
+    pass.SetPipeline(planetRenderer.getPipeline());
 
     glm::mat4x4 M = projectionMatrix * V;
-    earthSphere.render(pass, device, cameraPos, M, winHeight);
+    planetRenderer.render(pass, device, cameraPos, M, winHeight);
     pass.End();
 
     auto commands = encoder.Finish();
@@ -303,7 +272,7 @@ void Application::onResize(uint32_t width, uint32_t height)
     };
     surface.Configure(&config);
     winHeight = height;
-    depthManager = std::make_unique<DepthManager>(DEPTH_TEXTURE_FORMAT, device, width, height);
+    depthManager = DepthManager(DEPTH_TEXTURE_FORMAT, device, width, height);
     float aspect = static_cast<float>(width) / static_cast<float>(height);
     projectionMatrix = glm::perspective(FOV, aspect, 0.01f, 1000.0f);
 }

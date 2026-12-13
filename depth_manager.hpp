@@ -5,6 +5,8 @@
 class DepthManager
 {
     public:
+        DepthManager() = default;
+
         DepthManager(wgpu::TextureFormat depthTextureFormat, wgpu::Device device, uint32_t kWidth, uint32_t kHeight)
         {
             wgpu::TextureDescriptor depthTextureDesc {

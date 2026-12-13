@@ -1,0 +1,100 @@
+struct GlobalUniforms
+{
+    projectionMatrix: mat4x4f,
+    viewMatrix: mat4x4f,
+
+    // This is for horizon culling
+    // No real performance reason for that but planes are
+    // rendered after tiles so planes from the other side of the
+    // earth would show otherwise
+    cameraPos: vec3f,
+
+    // This is for stable angle extarpolation
+    // TODO: replace it with kalman filters later
+    time: f32,
+
+    // This is for calculating the current plane size
+    viewportHeight: f32,
+    planeSizePx: f32,
+};
+
+// Content of the instance buffer
+struct Plane
+{
+    lat: f32,
+    lon: f32,
+    heading: f32,
+
+    // in rad/s
+    speed: f32,
+
+    // last measurement time
+    t0: f32,
+};
+
+@group(0) @binding(0) var<uniform> globals: GlobalUniforms;
+@group(0) @binding(1) var<storage, read> planes: array<Plane>;
+@group(0) @binding(2) var planeTex: texture_2d<f32>;
+@group(0) @binding(3) var planeSampler: sampler;
+
+const RADIUS = 100.0;
+
+struct VertexOutput
+{
+    @builtin(position) position: vec4f,
+    @location(0) uv: vec2f,
+};
+
+@vertex
+fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceIdx: u32) -> VertexOutput
+{
+    let plane = planes[instanceIdx];
+
+    let p0 = vec3f(
+        cos(plane.lat) * sin(plane.lon),
+        sin(plane.lat),
+        cos(plane.lat) * cos(plane.lon)
+    );
+
+    let east = vec3(cos(plane.lon), 0.0, -sin(plane.lon));
+    let north = cross(p0, east);
+    let f0 = north * cos(plane.heading) + east * sin(plane.heading);
+
+    // extrapolation
+    let d = plane.speed * (globals.time - plane.t0);
+    let p = p0*cos(d) + f0*sin(d);
+    let fwd = f0*cos(d) - p0*sin(d);
+    let right = cross(fwd, p);
+
+    // Vertex coordinates
+    let c = vec2f(f32(vertexIdx & 1u), f32(vertexIdx >> 1u)) * 2.0 - 1.0;
+
+    let viewProj = globals.projectionMatrix * globals.viewMatrix;
+    let centerClip = viewProj * vec4f(p * RADIUS, 1.0);
+
+    // Computing the size of the plane
+    let halfSize = globals.planeSizePx * centerClip.w / (globals.projectionMatrix[1][1] * globals.viewportHeight);
+
+    let world = normalize(p * RADIUS + (right * c.x + fwd * c.y) * halfSize) * RADIUS;
+
+    var out: VertexOutput;
+    out.position = viewProj * vec4f(world, 1.0);
+    out.uv = vec2f(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5);
+
+    // horizon culling
+    if (dot(p, globals.cameraPos) < RADIUS)
+    {
+        out.position = vec4f(2.0, 2.0, 2.0, 1.0);
+    }
+
+    return out;
+}
+
+@fragment
+fn fs(in: VertexOutput) -> @location(0) vec4f
+{
+    return textureSample(planeTex, planeSampler, in.uv);
+}
+
+
+

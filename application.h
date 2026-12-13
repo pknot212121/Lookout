@@ -40,19 +40,14 @@ class Application
         wgpu::Surface surface;
         wgpu::Adapter adapter;
         wgpu::Device device;
-        wgpu::RenderPipeline pipeline;
-        int32_t vertexCount = 0;
-        std::unique_ptr<DepthManager> depthManager;
+        DepthManager depthManager;
         BindGroupManager mainBindGroup;
         TextureResource planeTexture;
         
-        // wgpu::Buffer vertexBuffer;
-        // wgpu::Buffer indexBuffer;
-        wgpu::Buffer instanceBuffer;
         wgpu::Buffer uniformBuffer;
         wgpu::Buffer earthInstanceBuffer;
 
-        CubeSphere earthSphere;
+        PlanetRenderer planetRenderer;
 
         TextureResource earthTexture;
         

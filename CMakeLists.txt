@@ -67,6 +67,8 @@ add_executable(App
     glb_reader.cpp
     planet_renderer.h
     planet_renderer.cpp
+    airplane_renderer.h
+    airplane_renderer.cpp
     bindgroup_manager.h
     vertex_layout.hpp
     timer.h

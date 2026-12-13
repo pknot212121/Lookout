@@ -10,7 +10,7 @@
 #include <vector>
 #include <stb_image.h>
 
-void CubeSphere::init(wgpu::Device& device, float radius, uint32_t resolution, wgpu::Buffer& uniformBuffer)
+void PlanetRenderer::init(wgpu::Device& device, float radius, uint32_t resolution, wgpu::Buffer& uniformBuffer)
 {
     std::vector<glm::vec2> vertices;
     std::vector<uint32_t> indices;
@@ -79,7 +79,42 @@ void CubeSphere::init(wgpu::Device& device, float radius, uint32_t resolution, w
     );
 }
 
-void CubeSphere::render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::vec3 cameraPos, glm::mat4x4 M, uint32_t winHeight)
+void PlanetRenderer::initializePipeline(wgpu::Device& device, wgpu::ShaderModule shader, wgpu::TextureFormat surfaceFormat, DepthManager& manager)
+{
+    wgpu::ColorTargetState target{.format = surfaceFormat,};
+
+    wgpu::FragmentState fragState {
+        .module = shader,
+        .entryPoint = "fs",
+        .constants = nullptr,
+        .targetCount = 1,
+        .targets = &target,
+    };
+
+    wgpu::BindGroupLayout bindGroupLayout = getBindGroupLayout();
+    wgpu::PipelineLayoutDescriptor layoutDesc {
+        .bindGroupLayoutCount = 1,
+        .bindGroupLayouts = (wgpu::BindGroupLayout*)&bindGroupLayout,
+    };
+
+    auto layout = device.CreatePipelineLayout(&layoutDesc);
+    wgpu::RenderPipelineDescriptor pipelineDesc {
+        .label = "Main render pipeline",
+        .layout = layout,
+        .vertex = {
+            .module = shader,
+            .entryPoint = "vs",
+            .constants = nullptr,
+            .bufferCount = 1,
+            .buffers = getVertexLayout(),
+        },
+        .depthStencil = manager.getDepthStencilState(),
+        .fragment = &fragState,
+    };
+    pipeline = device.CreateRenderPipeline(&pipelineDesc);
+}
+
+void PlanetRenderer::render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::vec3 cameraPos, glm::mat4x4 M, uint32_t winHeight)
 {
     earthBindGroup.bind(pass, 0);
     pass.SetVertexBuffer(0, vertexBuffer, 0, vertexBuffer.GetSize());

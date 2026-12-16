@@ -90,4 +90,10 @@ static bool isBelowHorizon(const TileBounds& b, glm::dvec3 camPos, double R)
     return angle > std::acos(R / d) + b.angularRadius;
 }
 
+template<typename T>
+T toRadians(T angle)
+{
+    return angle * PI / 180.0;
+}
+
 

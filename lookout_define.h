@@ -52,3 +52,5 @@ constexpr std::array<glm::dvec3, 6> FACE_UP = {
 };
 
 constexpr float PLANE_IMAGE_SIZE = 14.0f;
+
+constexpr float APP_CLOCK_TICKS_PER_SECOND = 1000.0f;

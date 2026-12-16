@@ -29,6 +29,7 @@ class AirplaneRenderer
     const wgpu::RenderPipeline& getPipeline() {return pipeline;}
 
     private:
+
     wgpu::Buffer vertexBuffer;
     wgpu::Buffer indexBuffer;
     wgpu::Buffer instanceBuffer;

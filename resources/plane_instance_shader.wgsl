@@ -21,8 +21,8 @@ struct GlobalUniforms
 // Content of the instance buffer
 struct Plane
 {
-    lat: f32,
     lon: f32,
+    lat: f32,
     heading: f32,
 
     // in rad/s
@@ -51,9 +51,9 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
     let plane = planes[instanceIdx];
 
     let p0 = vec3f(
-        cos(plane.lat) * sin(plane.lon),
+        cos(plane.lat) * cos(plane.lon),
         sin(plane.lat),
-        cos(plane.lat) * cos(plane.lon)
+        cos(plane.lat) * sin(plane.lon)
     );
 
     let east = vec3(cos(plane.lon), 0.0, -sin(plane.lon));

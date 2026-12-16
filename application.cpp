@@ -179,11 +179,6 @@ void Application::renderFrame()
 
     processInput(dt);
 
-    if (fetchCooldown < 0.0)
-    {
-        fetchPlanesOnDemand();
-    }
-
     glm::mat4x4 V = glm::lookAt(cameraPos, CENTER_POINT, CAMERA_UP);
     MyUniforms uniformValues {
         .projectionMatrix = projectionMatrix,
@@ -195,6 +190,11 @@ void Application::renderFrame()
 
     };
     device.GetQueue().WriteBuffer(uniformBuffer, 0, &uniformValues, sizeof(MyUniforms));
+
+    if (fetchCooldown < 0.0)
+    {
+        fetchPlanesOnDemand();
+    }
 
     auto encoder = device.CreateCommandEncoder();
     wgpu::SurfaceTexture surfaceTexture;

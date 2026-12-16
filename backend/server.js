@@ -61,8 +61,8 @@ async function updateCacheFromOpenSky() {
             const vel = plane[9] ?? 0.0;
             const heading = plane[10] ?? 0.0;
 
-            buffer.writeFloatLE(lat, offset);
-            buffer.writeFloatLE(lon, offset + 4);
+            buffer.writeFloatLE(lon, offset);
+            buffer.writeFloatLE(lat, offset + 4);
             buffer.writeFloatLE(vel, offset + 8);
             buffer.writeFloatLE(heading, offset + 12);
             offset += 16;

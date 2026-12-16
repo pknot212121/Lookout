@@ -2,6 +2,7 @@
 #include "gpu_utils.h"
 #include "lookout_define.h"
 #include "lookout_struct.h"
+#include "tile_math.hpp"
 #include "webgpu/webgpu_cpp.h"
 #include "app_clock.h"
 #include <chrono>
@@ -72,12 +73,12 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
     airplaneCount = (sizeInBytes - HEADER_OFFSET) / (4 * sizeof(float));
     for (int i = 0; i < airplaneCount; i++)
     {
-        float lat = data[i*4+1];
-        float lon = data[i*4+2];
-        float speed = (data[i*4+3] / REAL_EARTH_RADIUS_METERS);
+        float lon = toRadians(data[i*4+1]);
+        float lat = toRadians(data[i*4+2]);
+        float speed = (data[i*4+3] / REAL_EARTH_RADIUS_METERS / APP_CLOCK_TICKS_PER_SECOND);
         float heading = data[i*4+4];
         uint32_t t0 = AppClock::now();
-        airplaneData[i] = {lat, lon, heading, speed, t0};
+        airplaneData[i] = {lon, lat, heading, speed, t0};
     }
 }
 

@@ -50,7 +50,6 @@ class Application
         AirplaneRenderer airplaneRenderer;
         
         uint16_t planesCount = 0;
-        Airplane planes[MAX_PLANES];
         glm::mat4x4 projectionMatrix;
 
         float yaw = 0.0f;

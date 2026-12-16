@@ -96,4 +96,10 @@ T toRadians(T angle)
     return angle * PI / 180.0;
 }
 
+template<typename T>
+T fromRadians(T rad)
+{
+    return rad * 180.0 / PI;
+}
+
 

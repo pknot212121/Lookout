@@ -34,7 +34,19 @@ void AirplaneRenderer::initializePipeline(
         DepthManager& manager
     )
 {
+    wgpu::BlendState blend {
+
+        .color = { .operation = wgpu::BlendOperation::Add,
+               .srcFactor = wgpu::BlendFactor::SrcAlpha,
+               .dstFactor = wgpu::BlendFactor::OneMinusSrcAlpha },
+
+        .alpha = { .operation = wgpu::BlendOperation::Add,
+                .srcFactor = wgpu::BlendFactor::One,
+                .dstFactor = wgpu::BlendFactor::OneMinusSrcAlpha },
+    };
+
     wgpu::ColorTargetState target{.format = surfaceFormat,};
+    target.blend = &blend;
 
     wgpu::FragmentState fragState {
         .module = shader,
@@ -50,6 +62,10 @@ void AirplaneRenderer::initializePipeline(
         .bindGroupLayouts = (wgpu::BindGroupLayout*)&bindGroupLayout,
     };
 
+    wgpu::DepthStencilState depth = *manager.getDepthStencilState();
+    depth.depthWriteEnabled = false;
+    depth.depthCompare = wgpu::CompareFunction::Always;
+
     auto layout = device.CreatePipelineLayout(&layoutDesc);
     wgpu::RenderPipelineDescriptor pipelineDesc {
         .label = "Main render pipeline",
@@ -60,7 +76,7 @@ void AirplaneRenderer::initializePipeline(
             .constants = nullptr,
         },
 
-        .depthStencil = manager.getDepthStencilState(),
+        .depthStencil = &depth,
         .fragment = &fragState,
     };
     pipelineDesc.primitive.topology = wgpu::PrimitiveTopology::TriangleStrip,

@@ -37,7 +37,7 @@ struct Plane
 @group(0) @binding(2) var planeTex: texture_2d<f32>;
 @group(0) @binding(3) var planeSampler: sampler;
 
-const RADIUS = 100.3;
+const RADIUS = 100.0;
 
 struct VertexOutput
 {

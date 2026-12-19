@@ -16,13 +16,6 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(glm)
 
 FetchContent_Declare(
-    tinyobjloader
-    GIT_REPOSITORY  https://github.com/tinyobjloader/tinyobjloader.git
-    GIT_TAG         v2.0.0rc13
-)
-FetchContent_MakeAvailable(tinyobjloader)
-
-FetchContent_Declare(
     stb
     GIT_REPOSITORY https://github.com/nothings/stb.git
     GIT_TAG        master
@@ -36,23 +29,6 @@ if(NOT stb_POPULATED)
     add_library(stb::stb ALIAS stb)
 endif()
 
-FetchContent_Declare(
-    tinygltf
-    GIT_REPOSITORY  https://github.com/syoyo/tinygltf.git
-    GIT_TAG         v3.0.1
-)
-FetchContent_GetProperties(tinygltf)
-if(NOT tinygltf_POPULATED)
-    FetchContent_Populate(tinygltf)
-    add_library(tinygltf STATIC ${tinygltf_SOURCE_DIR}/tiny_gltf_v3.c)
-    target_include_directories(tinygltf PUBLIC ${tinygltf_SOURCE_DIR})
-    target_compile_definitions(tinygltf PUBLIC
-        TINYGLTF3_ENABLE_FS
-        TINYGLTF3_ENABLE_STB_IMAGE
-    )
-    target_link_libraries(tinygltf PRIVATE stb::stb)
-endif()
-
 add_executable(App
     tile_cache.h
     tile_cache.cpp
@@ -61,10 +37,6 @@ add_executable(App
     main.cpp
     application.h
     application.cpp
-    plane.h
-    plane.cpp
-    glb_reader.h
-    glb_reader.cpp
     planet_renderer.h
     planet_renderer.cpp
     airplane_renderer.h
@@ -81,10 +53,6 @@ add_executable(App
     tile_selector.h
     tile_selector.cpp
     app_clock.h
-)
-
-set_property(TARGET App APPEND PROPERTY 
-    LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/resources/shader.wgsl"
 )
 
 if(EMSCRIPTEN)
@@ -115,9 +83,7 @@ if(EMSCRIPTEN)
 
     target_link_libraries(App PRIVATE 
         glm::glm 
-        tinyobjloader 
-        stb::stb 
-        tinygltf
+        stb::stb
     )
 
     target_compile_definitions(App PRIVATE

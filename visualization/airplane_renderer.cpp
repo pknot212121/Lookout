@@ -19,7 +19,6 @@ void AirplaneRenderer::init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, c
     );
     airplaneTexture = gpuUtils::loadTextureFromFile(device, imagePath);
 
-
     airplaneBindGroup.addBuffer(0, uniformBuffer, sizeof(MyUniforms), wgpu::BufferBindingType::Uniform);
     airplaneBindGroup.addBuffer(1, instanceBuffer, MAX_PLANES * sizeof(PlaneInstanceAttributes), wgpu::BufferBindingType::ReadOnlyStorage, wgpu::ShaderStage::Vertex);
     airplaneBindGroup.addTexture(2, airplaneTexture.view, wgpu::TextureSampleType::Float, wgpu::TextureViewDimension::e2D);

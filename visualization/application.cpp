@@ -351,5 +351,5 @@ void Application::updateCameraPosition()
     float x = cameraDistance * cos(pitch) * cos(yaw);
     float y = cameraDistance * sin(pitch);
     float z = cameraDistance * cos(pitch) * sin(yaw);
-    cameraPos = vec3(x, y, z);
+    cameraPos = glm::vec3(x, y, z);
 }

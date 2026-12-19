@@ -2,8 +2,6 @@
 #include <memory>
 #include <GLFW/glfw3.h>
 #include "airplane_renderer.h"
-#include "plane.h"
-#include "glb_reader.h"
 #include "bindgroup_manager.h"
 #include "gpu_utils.h"
 #include <webgpu/webgpu_cpp.h>

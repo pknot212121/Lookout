@@ -5,7 +5,6 @@
 #include <cstdint>
 #include <string_view>
 #include <filesystem>
-#include <tiny_obj_loader.h>
 #include <glm/glm.hpp>
 #include <glm/ext.hpp>
 

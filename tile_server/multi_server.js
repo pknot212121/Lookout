@@ -10,7 +10,6 @@ if (args.length !== 0 && args.length !== 6) {
   process.exit(1);
 }
 
-// bez argumentów: face0.mbtiles ... face5.mbtiles z bieżącego katalogu
 const PATHS = args.length === 6 ? args : Array.from({ length: 6 }, (_, i) => `face${i}.mbtiles`);
 const PORT = Number(process.env.PORT) || 8070;
 const HOST = process.env.HOST || "0.0.0.0";

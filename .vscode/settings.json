@@ -1,6 +1,5 @@
 {
     "clangd.arguments": [
-    "--compile-commands-dir=${workspaceFolder}/build",
-    "--query-driver=**/em++,**/emcc"
-]
+    "--query-driver=**/em++,**/emcc,**/g++,**/clang++"
+    ]
 }

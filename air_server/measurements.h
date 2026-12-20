@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <glm/glm.hpp>
 #include "air_structs.h"
+#include "glm/trigonometric.hpp"
 
 class AppClock {
 public:
@@ -75,6 +76,7 @@ class Measurements
         float x = std::cos(q) - std::sin(latRad) * std::sin(lat2Rad);
         float lon2Rad = lonRad + glm::atan(y, x);
 
+        // Everything should be in degrees just like from openSky
         return {
             glm::degrees(lon2Rad),
             glm::degrees(lat2Rad),

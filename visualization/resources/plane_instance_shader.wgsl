@@ -23,9 +23,9 @@ struct GlobalUniforms
 // Content of the instance buffer
 struct Plane
 {
-    lon: f32,
-    lat: f32,
-    heading: f32,
+    lon: f32, // radians
+    lat: f32, // radians
+    heading: f32, // radians
 
     // in rad/s
     speed: f32,
@@ -51,7 +51,6 @@ struct VertexOutput
 fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceIdx: u32) -> VertexOutput
 {
     let plane = planes[instanceIdx];
-
     let p0 = vec3f(
         cos(plane.lat) * cos(plane.lon),
         sin(plane.lat),

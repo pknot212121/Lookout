@@ -92,7 +92,7 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
         float lon = toRadians(data[i*4+1]);
         float lat = toRadians(data[i*4+2]);
         float speed = (data[i*4+3] / REAL_EARTH_RADIUS_METERS / APP_CLOCK_TICKS_PER_SECOND);
-        float heading = data[i*4+4];
+        float heading = toRadians(data[i*4+4]);
         uint32_t t0 = AppClock::now();
         airplaneData[i] = {lon, lat, heading, speed, t0};
     }

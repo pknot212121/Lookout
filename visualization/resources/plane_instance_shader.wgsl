@@ -58,8 +58,8 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
         cos(plane.lat) * sin(plane.lon)
     );
 
-    let east = vec3(cos(plane.lon), 0.0, -sin(plane.lon));
-    let north = cross(p0, east);
+    let east = vec3(-sin(plane.lon), 0.0, cos(plane.lon));
+    let north = cross(east, p0);
     let f0 = north * cos(plane.heading) + east * sin(plane.heading);
 
     // extrapolation
@@ -70,8 +70,8 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
     }
     let d = plane.speed * f32(dt);
     let p = p0*cos(d) + f0*sin(d);
-    let fwd = f0*cos(d) - p0*sin(d);
-    let right = cross(fwd, p);
+    let fwd = normalize(f0*cos(d) - p0*sin(d));
+    let right = normalize(cross(fwd, p));
 
     // Vertex coordinates
     let c = vec2f(f32(vertexIdx & 1u), f32(vertexIdx >> 1u)) * 2.0 - 1.0;
@@ -87,6 +87,13 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
     var out: VertexOutput;
     out.position = viewProj * vec4f(world, 1.0);
     out.uv = vec2f(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5);
+
+    // horizon culling
+    if (dot(p, globals.cameraPos) < RADIUS)
+    {
+        out.position = vec4f(2.0, 2.0, 2.0, 1.0);
+    }
+
     return out;
 }
 
@@ -95,6 +102,3 @@ fn fs(in: VertexOutput) -> @location(0) vec4f
 {
     return textureSample(planeTex, planeSampler, in.uv);
 }
-
-
-

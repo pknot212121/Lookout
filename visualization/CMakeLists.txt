@@ -55,6 +55,9 @@ add_executable(App
     app_clock.h
 )
 
+file(GLOB SHADER_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/resources/*.wgsl)
+set_property(TARGET App APPEND PROPERTY LINK_DEPENDS ${SHADER_FILES})
+
 if(EMSCRIPTEN)
     execute_process(
         COMMAND embuilder build emdawnwebgpu

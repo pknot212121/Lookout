@@ -26,6 +26,12 @@ private:
 constexpr float REAL_EARTH_RADIUS_METERS = 6'371'000.0f;
 constexpr uint64_t TEN_HOURS = 1000 * 60 * 60 * 10;
 
+enum class State {
+    Cruise,
+    Descending,
+    Ground,
+};
+
 class Measurements
 {
     public:
@@ -33,20 +39,27 @@ class Measurements
     void addMeas(IncomingData inc)
     {
         cache[inc.icao] = MeasData{
-            inc.lon, inc.lat, inc.vel, inc.heading, AppClock::now()
+            inc.lon,
+            inc.lat,
+            inc.vel,
+            inc.heading,
+            inc.alt,
+            inc.vrate,
+            inc.onGround,
+            AppClock::now()
         };
     }
 
     std::string makeBuffer(uint32_t id)
     {
         std::cout << "CACHE SIZE: " << cache.size() << '\n';
-        std::string buf(4 + cache.size() * sizeof(IncomingData), '\0');
+        std::string buf(4 + cache.size() * sizeof(OutputData), '\0');
         std::memcpy(buf.data(), &id, 4);
         char* out = buf.data() + 4;
         uint64_t t1 = AppClock::now();
 
         auto removed = std::erase_if(cache, [&](const auto& kv){
-            return t1 - kv.second.t0 > TEN_HOURS;
+            return t1 - kv.second.t0 > maxAgeMs(classify(kv.second));
         });
 
         for (const auto &[key, val] : cache)
@@ -59,6 +72,35 @@ class Measurements
     }
 
     private:
+
+    State classify(const MeasData& m)
+    {
+        if (m.onGround)
+        {
+            std::cout << "Found grounded" << '\n';
+            return State::Ground;
+        }
+
+        if (m.alt < 3000.0f && m.vrate < -1.0f)
+        {
+            std::cout << "Found descending" << '\n';
+            return State::Descending;
+        }
+
+        return State::Cruise;
+    }
+
+    uint64_t maxAgeMs(State s)
+    {
+        switch (s) {
+            case State::Ground:
+                return 60'000;
+            case State::Descending:
+                return 5 * 60'000;
+            default:
+                return 12ull * 3'600'600;
+        }
+    }
 
     OutputData extrapolate(MeasData meas, uint64_t t1)
     {

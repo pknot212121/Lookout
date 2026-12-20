@@ -68,16 +68,27 @@ void DataReceiver::updateCache()
         float lon = s[5].get<float>();
         float lat = s[6].get<float>();
 
+        float velocity = s[9].get<float>();
+        float heading = s[10].get<float>();
+
+        bool onGround = s[8].is_null() ? false : s[8].get<bool>();
+        float altitude = s[7].is_null() ? 5000.0f : s[7].get<float>();
+        float verticalRate = s[11].is_null() ? 0.0f : s[11].get<float>();
+
+
         if (abs(lon) < EPS && abs(lat) < EPS)
         {
             continue;
         }
 
         meas.addMeas({
-            s[5].get<float>(),
-            s[6].get<float>(),
-            s[9].get<float>(),
-            s[10].get<float>(),
+            lon,
+            lat,
+            velocity,
+            heading,
+            altitude,
+            verticalRate,
+            onGround,
             icao});
     }
     std::string buf = meas.makeBuffer(++batchId);

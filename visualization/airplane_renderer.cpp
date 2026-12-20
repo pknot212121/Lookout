@@ -86,7 +86,7 @@ void AirplaneRenderer::initializePipeline(
 
 void AirplaneRenderer::update(const float* data, int sizeInBytes)
 {
-    airplaneCount = (sizeInBytes - HEADER_OFFSET) / (4 * sizeof(float));
+    airplaneCount = std::clamp(static_cast<uint32_t>((sizeInBytes - HEADER_OFFSET) / (4 * sizeof(float))), 0u, MAX_PLANES);
     for (int i = 0; i < airplaneCount; i++)
     {
         float lon = toRadians(data[i*4+1]);

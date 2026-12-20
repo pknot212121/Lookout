@@ -78,8 +78,15 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
     let viewProj = globals.projectionMatrix * globals.viewMatrix;
     let centerClip = viewProj * vec4f(p * RADIUS, 1.0);
 
+    let camDist = length(globals.cameraPos);
+    let height = camDist - RADIUS;
+
     // Computing the size of the plane
-    let halfSize = globals.planeSizePx * centerClip.w / (globals.projectionMatrix[1][1] * globals.viewportHeight);
+    var halfSize = globals.planeSizePx * centerClip.w / (globals.projectionMatrix[1][1] * globals.viewportHeight);
+    if (height > 20.0)
+    {
+        halfSize /= (height/20.0);
+    }
 
     let world = normalize(p * RADIUS + (right * c.x + fwd * c.y) * halfSize) * RADIUS;
 
@@ -87,7 +94,7 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
     out.position = viewProj * vec4f(world, 1.0);
     out.uv = vec2f(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5);
 
-    // horizon culling
+    // horizon culling -> just move them out of the frustrum
     if (dot(p, globals.cameraPos) < RADIUS)
     {
         out.position = vec4f(2.0, 2.0, 2.0, 1.0);

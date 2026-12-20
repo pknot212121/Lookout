@@ -72,8 +72,8 @@ void Application::initializeBuffers()
         .cameraPos = cameraPos,
         .time = AppClock::now(),
         .viewportHeight = static_cast<float>(winHeight),
+        .viewPortWidth = static_cast<float>(winWidth),
         .planeSizePx = PLANE_IMAGE_SIZE,
-
     };
 
     device.GetQueue().WriteBuffer(uniformBuffer, 0, &uniformValues, sizeof(MyUniforms));
@@ -186,6 +186,7 @@ void Application::renderFrame()
         .cameraPos = cameraPos,
         .time = AppClock::now(),
         .viewportHeight = static_cast<float>(winHeight),
+        .viewPortWidth = static_cast<float>(winWidth),
         .planeSizePx = PLANE_IMAGE_SIZE,
 
     };
@@ -222,7 +223,7 @@ void Application::renderFrame()
     planetRenderer.render(pass, device, cameraPos, M, winHeight);
 
     pass.SetPipeline(airplaneRenderer.getPipeline());
-    airplaneRenderer.render(pass, device);
+    airplaneRenderer.render(pass, device, cameraPos);
 
     pass.End();
 
@@ -285,6 +286,7 @@ void Application::onResize(uint32_t width, uint32_t height)
     };
     surface.Configure(&config);
     winHeight = height;
+    winWidth = width;
     depthManager = DepthManager(DEPTH_TEXTURE_FORMAT, device, width, height);
     float aspect = static_cast<float>(width) / static_cast<float>(height);
     projectionMatrix = glm::perspective(FOV, aspect, 0.01f, 1000.0f);

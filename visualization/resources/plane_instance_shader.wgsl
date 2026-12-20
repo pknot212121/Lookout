@@ -15,6 +15,8 @@ struct GlobalUniforms
 
     // This is for calculating the current plane size
     viewportHeight: f32,
+    viewportWidth: f32,
+
     planeSizePx: f32,
 };
 
@@ -85,13 +87,6 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
     var out: VertexOutput;
     out.position = viewProj * vec4f(world, 1.0);
     out.uv = vec2f(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5);
-
-    // horizon culling
-    if (dot(p, globals.cameraPos) < RADIUS)
-    {
-        out.position = vec4f(2.0, 2.0, 2.0, 1.0);
-    }
-
     return out;
 }
 

@@ -62,4 +62,5 @@ class Application
         bool firstClick = true;
 
         uint32_t winHeight = WIN_HEIGHT;
+        uint32_t winWidth = WIN_WIDTH;
 };

@@ -1,0 +1,88 @@
+#include "data_receiver.h"
+#include "air_structs.h"
+#include <cstdlib>
+#include <string>
+
+std::string DataReceiver::getValidToken()
+{
+    std::cout << "GET VALID TOKEN!" << '\n';
+    if (!token.empty() && std::chrono::steady_clock::now() < tokenExpires - std::chrono::seconds(60))
+    {
+        return token;
+    }
+
+    std::ifstream in(".env");
+
+    std::string openskyClientId;
+    std::string openskyClientSecret;
+    std::getline(in, openskyClientId);
+    std::getline(in, openskyClientSecret);
+
+    httplib::Client cli("https://auth.opensky-network.org");
+    httplib::Params p {
+        {"grant_type", "client_credentials"},
+        {"client_id", openskyClientId},
+        {"client_secret", openskyClientSecret}};
+
+    auto res = cli.Post("/auth/realms/opensky-network/protocol/openid-connect/token", p);
+    if (!res || res->status != 200)
+    {
+        std::cerr << "Token not found!!!" << '\n';
+        return {};
+    }
+
+    auto j = nlohmann::json::parse(res->body);
+    token = j["access_token"].get<std::string>();
+    tokenExpires = std::chrono::steady_clock::now() + std::chrono::seconds(j.value("expires_in", 1800));
+    return token;
+}
+
+constexpr float EPS = 0.00001f;
+
+void DataReceiver::updateCache()
+{
+    httplib::Client api("https://opensky-network.org");
+    api.set_bearer_token_auth(getValidToken());
+    api.set_read_timeout(30);
+
+    auto res = api.Get("/api/states/all");
+    if (!res || res->status != 200)
+    {
+        std::cout << "Plane data not found!" << '\n';
+        return;
+    }
+
+    auto j = nlohmann::json::parse(res->body);
+    const auto& states = j["states"];
+    size_t n = states.is_array() ? states.size() : 0;
+    std::cout << "STATES SIZE: " << states.size() << '\n';
+
+    for (const auto& s : states)
+    {
+        uint32_t icao = static_cast<uint32_t>(std::stoul(s[0].get<std::string>(), nullptr, 16));
+        if (s[5].is_null() || s[6].is_null() || s[9].is_null() || s[10].is_null())
+        {
+            continue;
+        }
+
+        float lon = s[5].get<float>();
+        float lat = s[6].get<float>();
+
+        if (abs(lon) < EPS && abs(lat) < EPS)
+        {
+            continue;
+        }
+
+        meas.addMeas({
+            s[5].get<float>(),
+            s[6].get<float>(),
+            s[9].get<float>(),
+            s[10].get<float>(),
+            icao});
+    }
+    std::string buf = meas.makeBuffer(++batchId);
+
+    auto snap = std::make_shared<const std::string>(std::move(buf));
+    std::lock_guard lk(mtx);
+    cache = std::move(snap);
+}

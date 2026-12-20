@@ -12,7 +12,7 @@ constexpr float CAMERA_SPEED = 1.0f;
 constexpr glm::vec3 CAMERA_UP {0.0f, 1.0f, 0.0f};
 constexpr glm::vec3 CENTER_POINT {0.0f, 0.0f, 0.0f};
 constexpr float FOV = 1.047198f;
-constexpr uint32_t MAX_PLANES = 30000;
+constexpr uint32_t MAX_PLANES = 70000;
 constexpr float LONG_FETCH_COOLDOWN = 122.0f;
 constexpr float SHORT_FETCH_COOLDOWN = 3.0f;
 constexpr uint32_t HEADER_OFFSET = 4;
@@ -51,6 +51,6 @@ constexpr std::array<glm::dvec3, 6> FACE_UP = {
     glm::dvec3(0, 0, -1)   // Back
 };
 
-constexpr float PLANE_IMAGE_SIZE = 14.0f;
+constexpr float PLANE_IMAGE_SIZE = 24.0f;
 
 constexpr float APP_CLOCK_TICKS_PER_SECOND = 1000.0f;

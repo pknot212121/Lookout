@@ -7,6 +7,7 @@
 #include "app_clock.h"
 #include <chrono>
 #include <cstdint>
+#include <vector>
 
 void AirplaneRenderer::init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, const char* imagePath)
 {
@@ -97,9 +98,27 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
     }
 }
 
-void AirplaneRenderer::render(wgpu::RenderPassEncoder& pass, wgpu::Device& device)
+void AirplaneRenderer::render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::dvec3 camPos)
 {
+
+    const double margin = 0.01;
+    double d = glm::length(camPos);
+
+    std::vector<PlaneInstanceAttributes> visiblePlanes;
+
+    glm::dvec3 camDir = camPos / d;
+    double limit = std::acos(PLANET_RADIUS / d);
+    double cosLimit = limit >= M_PI ? -1.0 : std::cos(limit);
+
+    for (int i = 0; i < airplaneCount; i++)
+    {
+        if (glm::dot(latLonToDir(airplaneData[i].lon, airplaneData[i].lat), camDir) >= cosLimit)
+        {
+            visiblePlanes.push_back(airplaneData[i]);
+        }
+    }
+    
     airplaneBindGroup.bind(pass, 0);
-    device.GetQueue().WriteBuffer(instanceBuffer, 0, airplaneData, sizeof(PlaneInstanceAttributes) * airplaneCount);
-    pass.Draw(4, airplaneCount);
+    device.GetQueue().WriteBuffer(instanceBuffer, 0, visiblePlanes.data(), sizeof(PlaneInstanceAttributes) * visiblePlanes.size());
+    pass.Draw(4, visiblePlanes.size());
 }

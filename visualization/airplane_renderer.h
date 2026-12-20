@@ -22,7 +22,7 @@ class AirplaneRenderer
         wgpu::TextureFormat surfaceFormat,
         DepthManager& manager
     );
-    void render(wgpu::RenderPassEncoder& pass, wgpu::Device& device);
+    void render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::dvec3 camPos);
     void update(const float* data, int sizeInBytes);
 
     wgpu::BindGroupLayout getBindGroupLayout(){ return airplaneBindGroup.getLayout(); }

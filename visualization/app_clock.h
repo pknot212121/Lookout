@@ -10,6 +10,7 @@ public:
             std::chrono::steady_clock::now() - start_).count();
     }
 
+
 private:
     inline static const std::chrono::steady_clock::time_point start_ =
         std::chrono::steady_clock::now();

@@ -33,8 +33,9 @@ struct MyUniforms
     glm::vec3 cameraPos;
     uint32_t time;
     float viewportHeight;
+    float viewPortWidth;
     float planeSizePx;
-    float pad[2];
+    float pad[1];
 };
 static_assert(sizeof(MyUniforms) % 16 == 0);
 

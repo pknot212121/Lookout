@@ -22,6 +22,8 @@ void AirplaneRenderer::init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, c
     );
     airplaneTexture = gpuUtils::loadTextureFromFile(device, imagePath);
 
+    airplaneData.reserve(MAX_PLANES);
+
     airplaneBindGroup.addBuffer(0, uniformBuffer, sizeof(MyUniforms), wgpu::BufferBindingType::Uniform);
     airplaneBindGroup.addBuffer(1, instanceBuffer, MAX_PLANES * sizeof(PlaneInstanceAttributes), wgpu::BufferBindingType::ReadOnlyStorage, wgpu::ShaderStage::Vertex);
     airplaneBindGroup.addTexture(2, airplaneTexture.view, wgpu::TextureSampleType::Float, wgpu::TextureViewDimension::e2D);
@@ -101,11 +103,11 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
     }
 
     // Decoding the header
-    uint32_t airportCount, airplaneCountTmp;
+    uint32_t airportCount, airplaneCount;
     std::memcpy(&airportCount, bytes + 4, 4);
-    std::memcpy(&airplaneCountTmp, bytes + 8, 4);
+    std::memcpy(&airplaneCount, bytes + 8, 4);
 
-    size_t planesEnd = HDR + size_t(airplaneCountTmp) * PLANE;
+    size_t planesEnd = HDR + size_t(airplaneCount) * PLANE;
     if (planesEnd > (size_t)sizeInBytes)
     {
         return;
@@ -116,8 +118,9 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
      | 4 bytes - lon | 4 bytes - lat | 4 bytes - speed | 4 bytes - heading | 2 bytes - origin airport index | 2 bytes destination |
         
      20 bytes in total */
-    airplaneCount = airplaneCountTmp;
+
     uint32_t t0 = AppClock::now();
+    airplaneData.clear();
     for (uint32_t i = 0; i < airplaneCount; i++)
     {
         const uint8_t* p = bytes + HDR + i * PLANE;
@@ -131,7 +134,7 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
         float lat     = toRadians(f[1]);
         float speed   = f[2] / REAL_EARTH_RADIUS_METERS / APP_CLOCK_TICKS_PER_SECOND;
         float heading = toRadians(f[3]);
-        airplaneData[i] = {lon, lat, heading, speed, t0};
+        airplaneData.push_back({lon, lat, heading, speed, t0});
         // TODO: add origin/dest
     }
 
@@ -176,6 +179,6 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
 void AirplaneRenderer::render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::dvec3 camPos)
 {   
     airplaneBindGroup.bind(pass, 0);
-    device.GetQueue().WriteBuffer(instanceBuffer, 0, airplaneData, sizeof(PlaneInstanceAttributes) * airplaneCount);
-    pass.Draw(4, airplaneCount);
+    device.GetQueue().WriteBuffer(instanceBuffer, 0, airplaneData.data(), sizeof(PlaneInstanceAttributes) * airplaneData.size());
+    pass.Draw(4, airplaneData.size());
 }

@@ -1,6 +1,9 @@
 #include "application.h"
 #include "glm/exponential.hpp"
 #include "glm/ext/matrix_transform.hpp"
+#include <GLFW/glfw3.h>
+#include <cstddef>
+#include <emscripten/em_types.h>
 #include <iostream>
 #include "glm/ext/vector_common.hpp"
 #include "glm/fwd.hpp"
@@ -29,7 +32,6 @@ bool Application::initializeGLFW()
         std::cerr << "Unable to create GLFW Window";
         return false;
     }
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     glfwSetWindowUserPointer(window, this);
     return true;
 }
@@ -48,6 +50,16 @@ static EM_BOOL onWindowResize(int eventType, const EmscriptenUiEvent* uiEvent, v
 
     emscripten_set_canvas_element_size("#canvas", width, height);
     app->onResize(width, height);
+    return EM_TRUE;
+}
+
+static EM_BOOL onMouseHold(int eventType, const EmscriptenMouseEvent* e, void* ud)
+{
+    auto app = static_cast<Application*>(ud);
+    double cssW, cssH;
+    emscripten_get_element_css_size("#canvas", &cssW, &cssH);
+    app->mouseNdc = { float(e->targetX / cssW * 2.0 - 1.0),
+                    float(1.0 - e->targetY / cssH * 2.0) };
     return EM_TRUE;
 }
 
@@ -74,6 +86,7 @@ void Application::initializeBuffers()
         .viewportHeight = static_cast<float>(winHeight),
         .viewPortWidth = static_cast<float>(winWidth),
         .planeSizePx = PLANE_IMAGE_SIZE,
+        .selectedPlane = UINT32_MAX,
     };
 
     device.GetQueue().WriteBuffer(uniformBuffer, 0, &uniformValues, sizeof(MyUniforms));
@@ -157,7 +170,10 @@ void Application::onDeviceReady(wgpu::RequestDeviceStatus status, wgpu::Device d
     fetchPlanesOnDemand();
     fetchCooldown = LONG_FETCH_COOLDOWN;
     onWindowResize(0, nullptr, this);
+    onMouseHold(0, nullptr, this);
+
     emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_TRUE, onWindowResize);
+    emscripten_set_mousemove_callback("#canvas", this, EM_TRUE, onMouseHold);
 
     emscripten_set_main_loop_arg([](void* arg) {
         static_cast<Application*>(arg)->renderFrame();
@@ -180,6 +196,8 @@ void Application::renderFrame()
     processInput(dt);
 
     glm::mat4x4 V = glm::lookAt(cameraPos, CENTER_POINT, CAMERA_UP);
+    glm::mat4 VP = projectionMatrix * V;
+    int selectedPlane = airplaneRenderer.pick(mouseNdc, VP, cameraPos, float(winWidth), float(winHeight), PLANE_IMAGE_SIZE*0.5f);
     MyUniforms uniformValues {
         .projectionMatrix = projectionMatrix,
         .viewMatrix = V,
@@ -188,7 +206,7 @@ void Application::renderFrame()
         .viewportHeight = static_cast<float>(winHeight),
         .viewPortWidth = static_cast<float>(winWidth),
         .planeSizePx = PLANE_IMAGE_SIZE,
-
+        .selectedPlane = ((selectedPlane < 0) ? UINT32_MAX : selectedPlane) 
     };
     device.GetQueue().WriteBuffer(uniformBuffer, 0, &uniformValues, sizeof(MyUniforms));
 

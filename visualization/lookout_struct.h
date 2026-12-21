@@ -35,7 +35,7 @@ struct MyUniforms
     float viewportHeight;
     float viewPortWidth;
     float planeSizePx;
-    float pad[1];
+    uint32_t selectedPlane;
 };
 static_assert(sizeof(MyUniforms) % 16 == 0);
 

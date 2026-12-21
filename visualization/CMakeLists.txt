@@ -55,6 +55,7 @@ add_executable(App
     app_clock.h
 )
 
+# This is so changes in shaders will be saved during build
 file(GLOB SHADER_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/resources/*.wgsl)
 set_property(TARGET App APPEND PROPERTY LINK_DEPENDS ${SHADER_FILES})
 

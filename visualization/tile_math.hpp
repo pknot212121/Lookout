@@ -90,11 +90,6 @@ static bool isBelowHorizon(const TileBounds& b, glm::dvec3 camPos, double R)
     return angle > std::acos(R / d) + b.angularRadius;
 }
 
-static glm::dvec3 latLonToDir(double lon, double lat)
-{
-    return { cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon) };
-}
-
 template<typename T>
 T toRadians(T angle)
 {

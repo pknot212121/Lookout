@@ -18,6 +18,7 @@ struct GlobalUniforms
     viewportWidth: f32,
 
     planeSizePx: f32,
+    selectedPlane: u32,
 };
 
 // Content of the instance buffer
@@ -45,6 +46,7 @@ struct VertexOutput
 {
     @builtin(position) position: vec4f,
     @location(0) uv: vec2f,
+    @location(1) @interpolate(flat) idx: u32,
 };
 
 @vertex
@@ -93,6 +95,7 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
     var out: VertexOutput;
     out.position = viewProj * vec4f(world, 1.0);
     out.uv = vec2f(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5);
+    out.idx = instanceIdx;
 
     // horizon culling -> just move them out of the frustrum
     if (dot(p, globals.cameraPos) < RADIUS)
@@ -106,5 +109,10 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
 @fragment
 fn fs(in: VertexOutput) -> @location(0) vec4f
 {
-    return textureSample(planeTex, planeSampler, in.uv);
+    var color = textureSample(planeTex, planeSampler, in.uv);
+    if (in.idx == globals.selectedPlane)
+    {
+        color = vec4f(1.0, 0.0, 0.0, color.a);
+    }
+    return color;
 }

@@ -22,6 +22,9 @@ class AirplaneRenderer
         wgpu::TextureFormat surfaceFormat,
         DepthManager& manager
     );
+
+    // returns -1 if no candidate found
+    int pick(glm::vec2 mouseNdc, const glm::mat4& VP, const glm::vec3& camPos, float viewW, float viewH, float radiusPx) const;
     void render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::dvec3 camPos);
     void update(const float* data, int sizeInBytes);
 
@@ -29,6 +32,7 @@ class AirplaneRenderer
     const wgpu::RenderPipeline& getPipeline() {return pipeline;}
 
     private:
+    glm::vec3 planeWorldPos(const PlaneInstanceAttributes& p, uint32_t now) const;
 
     wgpu::Buffer vertexBuffer;
     wgpu::Buffer indexBuffer;

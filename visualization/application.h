@@ -14,8 +14,6 @@
 #include "lookout_define.h"
 #include "lookout_struct.h"
 
-using glm::quat;
-
 class Application
 {
     public:
@@ -30,6 +28,8 @@ class Application
         void onResize(uint32_t width, uint32_t height);
         void onAdapterReady(wgpu::RequestAdapterStatus status, wgpu::Adapter adapt, wgpu::StringView message);
         void onDeviceReady(wgpu::RequestDeviceStatus status, wgpu::Device dev, wgpu::StringView message);
+
+        glm::vec2 mouseNdc;
     private:
         void processInput(float dt);
         void updatePlanes(const float* data, int sizeInBytes);
@@ -47,19 +47,15 @@ class Application
         PlanetRenderer planetRenderer;
         AirplaneRenderer airplaneRenderer;
         
-        uint16_t planesCount = 0;
         glm::mat4x4 projectionMatrix;
-
         float yaw = 0.0f;
         float pitch = 0.0f;
         glm::vec3 cameraPos = {0.0f, 0.0f, 200.0f};
         float cameraDistance = 200.0f;
-        glm::vec2 lastXY = {WIN_WIDTH / 2.0f, WIN_HEIGHT / 2.0f};
 
         double lastFrameTime = 0.0;
         uint32_t lastBatchId = 0;
         double fetchCooldown = 0.0;
-        bool firstClick = true;
 
         uint32_t winHeight = WIN_HEIGHT;
         uint32_t winWidth = WIN_WIDTH;

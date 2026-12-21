@@ -182,3 +182,51 @@ void AirplaneRenderer::render(wgpu::RenderPassEncoder& pass, wgpu::Device& devic
     device.GetQueue().WriteBuffer(instanceBuffer, 0, airplaneData.data(), sizeof(PlaneInstanceAttributes) * airplaneData.size());
     pass.Draw(4, airplaneData.size());
 }
+
+glm::vec3 AirplaneRenderer::planeWorldPos(const PlaneInstanceAttributes& p, uint32_t now) const
+{
+    float q    = p.speed * float(now - p.t0);
+    float sinLat = sin(p.lat), cosLat = cos(p.lat);
+
+    float lat2 = asin(sinLat * cos(q) + cosLat * sin(q) * cos(p.heading));
+    float lon2 = p.lon + atan2(sin(p.heading) * sin(q) * cosLat,
+                               cos(q) - sinLat * sin(lat2));
+
+    return PLANET_RADIUS * glm::vec3(cos(lat2) * cos(lon2), sin(lat2), cos(lat2) * sin(lon2));
+}
+
+int AirplaneRenderer::pick(glm::vec2 mouseNdc, const glm::mat4& VP, const glm::vec3& camPos,
+                           float viewW, float viewH, float radiusPx) const
+{
+    uint32_t now = AppClock::now();
+    int best = -1;
+    float bestDist2 = radiusPx * radiusPx;
+
+    for (size_t i = 0; i < airplaneData.size(); i++)
+    {
+        glm::vec3 pos = planeWorldPos(airplaneData[i], now);
+
+        // horizon culling
+        if (glm::dot(pos, camPos) < PLANET_RADIUS * PLANET_RADIUS)
+        {
+            continue;
+        }
+
+        glm::vec4 clip = VP * glm::vec4(pos, 1.0f);
+        if (clip.w <= 0.0f)
+        {
+            continue;
+        }
+
+        glm::vec2 ndc = glm::vec2(clip) / clip.w;
+
+        glm::vec2 dPx = (ndc - mouseNdc) * 0.5f * glm::vec2(viewW, viewH);
+        float d2 = glm::dot(dPx, dPx);
+        if (d2 < bestDist2)
+        { 
+            bestDist2 = d2;
+            best = int(i);
+        }
+    }
+    return best;
+}

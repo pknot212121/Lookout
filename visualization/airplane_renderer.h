@@ -37,5 +37,6 @@ class AirplaneRenderer
     TextureResource airplaneTexture;
     wgpu::RenderPipeline pipeline;
     PlaneInstanceAttributes airplaneData[MAX_PLANES];
+    std::vector<AirportInfo> airports;
     uint32_t airplaneCount = 0;
 };

@@ -11,4 +11,5 @@ dawn
 *.png
 *.tif
 *.glb
+*.csv
 include

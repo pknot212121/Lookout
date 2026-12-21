@@ -1,4 +1,5 @@
 #include "data_receiver.h"
+#include "route_manager.h"
 #include "air_structs.h"
 #include <cstdlib>
 #include <string>
@@ -65,6 +66,14 @@ void DataReceiver::updateCache()
             continue;
         }
 
+        std::string callsignFromJson = s[1].get<std::string>();
+
+        uint64_t callSign = packCallsign(callsignFromJson);
+        if (callSign != 0 && routes.markPendingIfUnknown(callSign))
+        {
+            worker.push(callSign);
+        }
+
         float lon = s[5].get<float>();
         float lat = s[6].get<float>();
 
@@ -89,9 +98,10 @@ void DataReceiver::updateCache()
             altitude,
             verticalRate,
             onGround,
+            callSign,
             icao});
     }
-    std::string buf = meas.makeBuffer(++batchId);
+    std::string buf = meas.makeBuffer(++batchId, routes)+routes.serializeAirports(0);
 
     auto snap = std::make_shared<const std::string>(std::move(buf));
     std::lock_guard lk(mtx);

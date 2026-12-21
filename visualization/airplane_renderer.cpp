@@ -7,6 +7,8 @@
 #include "app_clock.h"
 #include <chrono>
 #include <cstdint>
+#include <cstring>
+#include <string>
 #include <vector>
 
 void AirplaneRenderer::init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, const char* imagePath)
@@ -86,15 +88,61 @@ void AirplaneRenderer::initializePipeline(
 
 void AirplaneRenderer::update(const float* data, int sizeInBytes)
 {
-    airplaneCount = std::clamp(static_cast<uint32_t>((sizeInBytes - HEADER_OFFSET) / (4 * sizeof(float))), 0u, MAX_PLANES);
-    for (int i = 0; i < airplaneCount; i++)
+    const uint8_t* bytes = reinterpret_cast<const uint8_t*>(data);
+    constexpr size_t HDR = 12, PLANE = 20;
+
+    if (sizeInBytes < (int)HDR) return;
+    uint32_t airportCount, airplaneCountTmp;
+    std::memcpy(&airportCount, bytes + 4, 4);
+    std::memcpy(&airplaneCountTmp, bytes + 8, 4);
+
+    size_t planesEnd = HDR + size_t(airplaneCountTmp) * PLANE;
+    if (planesEnd > (size_t)sizeInBytes) return;
+
+    airplaneCount = airplaneCountTmp;
+    uint32_t t0 = AppClock::now();
+    for (uint32_t i = 0; i < airplaneCount; i++)
     {
-        float lon = toRadians(data[i*4+1]);
-        float lat = toRadians(data[i*4+2]);
-        float speed = (data[i*4+3] / REAL_EARTH_RADIUS_METERS / APP_CLOCK_TICKS_PER_SECOND);
-        float heading = toRadians(data[i*4+4]);
-        uint32_t t0 = AppClock::now();
+        const uint8_t* p = bytes + HDR + i * PLANE;
+        float f[4];
+        uint16_t origin, dest;
+        std::memcpy(f, p, 16);
+        std::memcpy(&origin, p + 16, 2);
+        std::memcpy(&dest,   p + 18, 2);
+
+        float lon     = toRadians(f[0]);
+        float lat     = toRadians(f[1]);
+        float speed   = f[2] / REAL_EARTH_RADIUS_METERS / APP_CLOCK_TICKS_PER_SECOND;
+        float heading = toRadians(f[3]);
         airplaneData[i] = {lon, lat, heading, speed, t0};
+        // TODO: add origin/dest
+    }
+
+
+    size_t off = planesEnd;
+    if (off + 4 > (size_t)sizeInBytes) return;
+    uint16_t from, count;
+    std::memcpy(&from,  bytes + off, 2);
+    std::memcpy(&count, bytes + off + 2, 2);
+    off += 4;
+
+    if (airports.size() < from + count) airports.resize(from + count);
+
+    for (uint16_t i = 0; i < count; i++)
+    {
+        if (off + 16 > (size_t)sizeInBytes) break;
+        AirportInfo& a = airports[from + i];
+        a.icao.assign(reinterpret_cast<const char*>(bytes + off), 4);
+        a.iata.assign(reinterpret_cast<const char*>(bytes + off + 4), 3);
+        std::memcpy(&a.lat, bytes + off + 7,  4);
+        std::memcpy(&a.lon, bytes + off + 11, 4);
+        uint8_t len = bytes[off + 15];
+        if (off + 16 + len > (size_t)sizeInBytes) break;
+        a.name.assign(reinterpret_cast<const char*>(bytes + off + 16), len);
+        off += 16 + len;
+
+        std::cout << a.icao.c_str() << '\n';
+        std::cout << "NAME: " << a.name << '\n';
     }
 }
 

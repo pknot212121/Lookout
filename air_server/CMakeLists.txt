@@ -34,6 +34,10 @@ add_executable(AirServer
     main.cpp
     data_receiver.h
     data_receiver.cpp
+    route_manager.h
+    route_manager.cpp
+    route_worker.h
+    measurements.h
 )
 
 target_link_libraries(AirServer PRIVATE

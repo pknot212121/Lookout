@@ -43,3 +43,8 @@ struct TileBounds {
     glm::dvec3 centerDir;
     double angularRadius;
 };
+
+struct AirportInfo {
+    std::string icao, iata, name;
+    float lat = 0, lon = 0;
+};

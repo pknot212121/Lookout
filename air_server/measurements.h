@@ -8,20 +8,7 @@
 #include <glm/glm.hpp>
 #include "air_structs.h"
 #include "glm/trigonometric.hpp"
-
-class AppClock {
-public:
-    AppClock() = delete;
-
-    static uint64_t now() {
-        return std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - start_).count();
-    }
-
-private:
-    inline static const std::chrono::steady_clock::time_point start_ =
-        std::chrono::steady_clock::now();
-};
+#include "route_manager.h"
 
 constexpr float REAL_EARTH_RADIUS_METERS = 6'371'000.0f;
 constexpr uint64_t TEN_HOURS = 1000 * 60 * 60 * 10;
@@ -46,25 +33,35 @@ class Measurements
             inc.alt,
             inc.vrate,
             inc.onGround,
+            inc.callsign,
             AppClock::now()
         };
     }
 
-    std::string makeBuffer(uint32_t id)
+    std::string makeBuffer(uint32_t id, const RouteManager& rm)
     {
-        std::cout << "CACHE SIZE: " << cache.size() << '\n';
-        std::string buf(4 + cache.size() * sizeof(OutputData), '\0');
-        std::memcpy(buf.data(), &id, 4);
-        char* out = buf.data() + 4;
         uint64_t t1 = AppClock::now();
+        std::erase_if(cache, [&](const auto& kv){ return t1 - kv.second.t0 > maxAgeMs(classify(kv.second)); });
 
-        auto removed = std::erase_if(cache, [&](const auto& kv){
-            return t1 - kv.second.t0 > maxAgeMs(classify(kv.second));
-        });
+        constexpr size_t HDR = 4 + 4 + 4;
+        std::string buf(HDR + cache.size() * sizeof(OutputData), '\0');
+        uint32_t airportCount = rm.airportCount();
+        std::cout << "AIRPORT COUNT: " << airportCount << '\n';
+        uint32_t airplaneCount = cache.size();
+        std::cout << "AIRPLANE COUNT: " << airplaneCount << '\n';
 
-        for (const auto &[key, val] : cache)
+        std::memcpy(buf.data(), &id, 4);
+        std::memcpy(buf.data() + 4, &airportCount, 4);
+        std::memcpy(buf.data() + 8, &airplaneCount, 4);
+
+        char* out = buf.data() + HDR;
+        for (const auto& [icao, m] : cache)
         {
-            OutputData od = extrapolate(val, t1);
+            OutputData od = extrapolate(m, t1);
+            RouteInfo ri;
+            bool known = rm.getRoute(m.callsign, ri) && ri.status == RouteStatus::Found;
+            od.origin = known ? ri.origin : 0xFFFF;
+            od.dest   = known ? ri.dest   : 0xFFFF;
             std::memcpy(out, &od, sizeof(od));
             out += sizeof(od);
         }
@@ -77,13 +74,13 @@ class Measurements
     {
         if (m.onGround)
         {
-            std::cout << "Found grounded" << '\n';
+            //std::cout << "Found grounded" << '\n';
             return State::Ground;
         }
 
         if (m.alt < 3000.0f && m.vrate < -1.0f)
         {
-            std::cout << "Found descending" << '\n';
+            //std::cout << "Found descending" << '\n';
             return State::Descending;
         }
 

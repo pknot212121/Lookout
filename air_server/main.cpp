@@ -1,6 +1,7 @@
 #define CPPHTTPLIB_OPENSSL_SUPPORT
 #include <httplib.h>
 #include <nlohmann/json.hpp>
+#include "route_manager.h"
 #include "data_receiver.h"
 #include <string>
 #include <thread>

@@ -88,17 +88,34 @@ void AirplaneRenderer::initializePipeline(
 
 void AirplaneRenderer::update(const float* data, int sizeInBytes)
 {
+    /* HEADER
+      | 4 bytes - batch number | 4 bytes - number of airports | 4 bytes - number of planes |
+      12 Bytes in total
+    */
     const uint8_t* bytes = reinterpret_cast<const uint8_t*>(data);
     constexpr size_t HDR = 12, PLANE = 20;
 
-    if (sizeInBytes < (int)HDR) return;
+    if (sizeInBytes < (int)HDR)
+    {
+        return;
+    }
+
+    // Decoding the header
     uint32_t airportCount, airplaneCountTmp;
     std::memcpy(&airportCount, bytes + 4, 4);
     std::memcpy(&airplaneCountTmp, bytes + 8, 4);
 
     size_t planesEnd = HDR + size_t(airplaneCountTmp) * PLANE;
-    if (planesEnd > (size_t)sizeInBytes) return;
+    if (planesEnd > (size_t)sizeInBytes)
+    {
+        return;
+    }
 
+    /* One airplane cell
+
+     | 4 bytes - lon | 4 bytes - lat | 4 bytes - speed | 4 bytes - heading | 2 bytes - origin airport index | 2 bytes destination |
+        
+     20 bytes in total */
     airplaneCount = airplaneCountTmp;
     uint32_t t0 = AppClock::now();
     for (uint32_t i = 0; i < airplaneCount; i++)
@@ -120,28 +137,38 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
 
 
     size_t off = planesEnd;
-    if (off + 4 > (size_t)sizeInBytes) return;
-    uint16_t from, count;
-    std::memcpy(&from,  bytes + off, 2);
-    std::memcpy(&count, bytes + off + 2, 2);
-    off += 4;
-
-    if (airports.size() < from + count) airports.resize(from + count);
-
-    for (uint16_t i = 0; i < count; i++)
+    if (airports.size() < airportCount)
     {
-        if (off + 16 > (size_t)sizeInBytes) break;
-        AirportInfo& a = airports[from + i];
+        airports.resize(airportCount);
+    }
+
+    /* One airport cell
+     | 4 bytes - airport ICAO number | 3 bytes - airport IATA number | 4 bytes - lat | 4 bytes - lon | 1 byte - name length |   *name   |
+     full size is unspecified and depends on the airport name
+    */
+    for (uint16_t i = 0; i < airportCount; i++)
+    {
+        const size_t airportNameOffset = 16;
+        if (off + airportNameOffset > (size_t)sizeInBytes)
+        {
+            break;
+        }
+
+        AirportInfo& a = airports[i];
         a.icao.assign(reinterpret_cast<const char*>(bytes + off), 4);
         a.iata.assign(reinterpret_cast<const char*>(bytes + off + 4), 3);
         std::memcpy(&a.lat, bytes + off + 7,  4);
         std::memcpy(&a.lon, bytes + off + 11, 4);
-        uint8_t len = bytes[off + 15];
-        if (off + 16 + len > (size_t)sizeInBytes) break;
-        a.name.assign(reinterpret_cast<const char*>(bytes + off + 16), len);
-        off += 16 + len;
 
-        std::cout << a.icao.c_str() << '\n';
+        uint8_t len = bytes[off + 15];
+        if (off + airportNameOffset + len > (size_t)sizeInBytes)
+        {
+            break;
+        }
+
+        a.name.assign(reinterpret_cast<const char*>(bytes + off + airportNameOffset), len);
+        off += airportNameOffset + len;
+
         std::cout << "NAME: " << a.name << '\n';
     }
 }

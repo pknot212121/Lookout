@@ -255,6 +255,9 @@ void Application::fetchPlanesOnDemand()
 
 void Application::updatePlanes(const float* data, int sizeInBytes)
 {
+    /* Full data layout
+     | header - 12 bytes | airplane array | airport array |
+    */
     uint32_t newBatchId = reinterpret_cast<const uint32_t*>(data)[0];
     if (newBatchId == lastBatchId)
     {

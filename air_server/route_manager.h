@@ -83,6 +83,8 @@ class RouteManager
 
         bool markPendingIfUnknown(uint64_t callSign);
 
+        void evictOld(uint64_t now);
+
         bool getAirport(uint16_t id, Airport& out) const;
 
         uint32_t airportCount() const
@@ -91,13 +93,7 @@ class RouteManager
             return airports.size();
         }
 
-        uint32_t routeCount() const
-        {
-            std::shared_lock lk(mtx);
-            return routes.size();
-        }
-
-        std::string serializeAirports(uint16_t from) const;
+        std::string serializeAirports() const;
 
     private:
 

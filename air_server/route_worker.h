@@ -14,7 +14,10 @@ class RouteWorker
         {
             {
                 std::lock_guard lk(m);
-                if (q.size() >= MAX_QUEUE) return;
+                if (q.size() >= MAX_QUEUE)
+                {
+                    return;
+                }
                 q.push_back(cs);
             }
             cv.notify_one();
@@ -22,7 +25,9 @@ class RouteWorker
 
     private:
         static constexpr size_t MAX_QUEUE = 50'000;
-        static constexpr auto INTERVAL = std::chrono::milliseconds(170); // ~6/s, limit to 8,5/s
+
+        // Interval is 170 ms which equals ~ 6 requests per second to not pass a 512 per minute limit
+        static constexpr auto INTERVAL = std::chrono::milliseconds(170);
 
         void run(std::stop_token st)
         {
@@ -34,7 +39,10 @@ class RouteWorker
                 uint64_t cs;
                 {
                     std::unique_lock lk(m);
-                    if (!cv.wait(lk, st, [&]{ return !q.empty(); })) return;  // false = zażądano stopu
+                    if (!cv.wait(lk, st, [&]{ return !q.empty(); }))
+                    {
+                        return;
+                    }
                     cs = q.front();
                     q.pop_front();
                 }
@@ -57,5 +65,7 @@ class RouteWorker
         std::mutex m;
         std::condition_variable_any cv;
         std::deque<uint64_t> q;
+
+        // separate thread for running requests
         std::jthread th;
 };

@@ -42,6 +42,9 @@ constexpr float EPS = 0.00001f;
 
 void DataReceiver::updateCache()
 {
+    // clear old routes to avoid a memory leak
+    routes.evictOld(AppClock::now());
+
     httplib::Client api("https://opensky-network.org");
     api.set_bearer_token_auth(getValidToken());
     api.set_read_timeout(30);
@@ -56,20 +59,22 @@ void DataReceiver::updateCache()
     auto j = nlohmann::json::parse(res->body);
     const auto& states = j["states"];
     size_t n = states.is_array() ? states.size() : 0;
-    std::cout << "STATES SIZE: " << states.size() << '\n';
+    std::cout << "PLANES IN API SIZE: " << states.size() << '\n';
 
     for (const auto& s : states)
     {
         uint32_t icao = static_cast<uint32_t>(std::stoul(s[0].get<std::string>(), nullptr, 16));
+
+        // Filtering out faulty data
         if (s[5].is_null() || s[6].is_null() || s[9].is_null() || s[10].is_null())
         {
             continue;
         }
 
-        std::string callsignFromJson = s[1].get<std::string>();
+        std::string callsignFromJson = s[1].is_null() ? "" : s[1].get<std::string>();
 
         uint64_t callSign = packCallsign(callsignFromJson);
-        if (callSign != 0 && routes.markPendingIfUnknown(callSign))
+        if (callSign != 0 && looksLikeFlightNumber(callsignFromJson) && routes.markPendingIfUnknown(callSign))
         {
             worker.push(callSign);
         }
@@ -85,11 +90,6 @@ void DataReceiver::updateCache()
         float verticalRate = s[11].is_null() ? 0.0f : s[11].get<float>();
 
 
-        if (abs(lon) < EPS && abs(lat) < EPS)
-        {
-            continue;
-        }
-
         meas.addMeas({
             lon,
             lat,
@@ -101,7 +101,9 @@ void DataReceiver::updateCache()
             callSign,
             icao});
     }
-    std::string buf = meas.makeBuffer(++batchId, routes)+routes.serializeAirports(0);
+
+    // The final buffer is made out of two parts
+    std::string buf = meas.makeBuffer(++batchId, routes) + routes.serializeAirports();
 
     auto snap = std::make_shared<const std::string>(std::move(buf));
     std::lock_guard lk(mtx);

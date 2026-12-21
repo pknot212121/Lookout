@@ -3,10 +3,34 @@
 #include <nlohmann/json.hpp>
 #include <chrono>
 #include <string>
+#include <string_view>
 #include "air_structs.h"
 #include "measurements.h"
 #include "route_manager.h"
 #include "route_worker.h"
+
+inline bool looksLikeFlightNumber(std::string_view s)
+{
+    while (!s.empty() && s.back() == ' ')
+    {
+        s.remove_suffix(1);
+    }
+
+    if (s.size() < 4 || s.size() > 8)
+    {
+        return false;
+    }
+
+    for (int i = 0; i < 3; i++)
+    {
+        if (s[i] < 'A' || s[i] > 'Z')
+        {
+            return false;
+        }
+    }
+
+    return s[3] >= '0' && s[3] <= '9';
+}
 
 class DataReceiver
 {

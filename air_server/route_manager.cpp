@@ -7,13 +7,10 @@ FetchResult RouteManager::requestRoute(uint64_t callSign)
 
     std::string cs = unpackCallsign(callSign);
     auto res = api.Get("/v0/callsign/" + cs);
-    //std::cout << "https://api.adsbdb.com" << "/v0/callsign/" << cs << '\n';
 
     if (!res || res->status == 429 || res->status >= 500)
     {
         std::cout << "Route request failed, will retry later\n";
-        std::unique_lock lk(mtx);
-        routes.erase(callSign);
         return FetchResult::Retry;
     }
 
@@ -22,7 +19,7 @@ FetchResult RouteManager::requestRoute(uint64_t callSign)
 
     if (res->status != 200)
     {
-        //std::cout << "Status is wrong: " << res->status << '\n';
+        std::cout << "Status is wrong: " << res->status << '\n';
         info.status = RouteStatus::NotFound;
         std::unique_lock lk(mtx);
         routes[callSign] = info;
@@ -35,7 +32,7 @@ FetchResult RouteManager::requestRoute(uint64_t callSign)
     std::unique_lock lk(mtx);
     if (!fr)
     {
-        //std::cout << "Json cannot be parsed properly" << '\n';
+        std::cout << "Json cannot be parsed properly" << '\n';
         info.status = RouteStatus::NotFound;
         routes[callSign] = info;
         return FetchResult::Done;
@@ -45,8 +42,6 @@ FetchResult RouteManager::requestRoute(uint64_t callSign)
     info.dest   = parseAirport(*fr, "destination");
     info.status = (info.dest != 0xFFFF) ? RouteStatus::Found : RouteStatus::NotFound;
     routes[callSign] = info;
-    //std::cout << "Route request succeeded: " << info.origin << " " << info.dest << '\n';
-    //std::cout << "Actual num of airports: " << airports.size() << '\n';
     return FetchResult::Done;
 }
 
@@ -54,7 +49,11 @@ bool RouteManager::getRoute(uint64_t callSign, RouteInfo& out) const
 {
     std::shared_lock lk(mtx);
     auto it = routes.find(callSign);
-    if (it == routes.end()) return false;
+    if (it == routes.end())
+    {
+        return false;
+    }
+
     out = it->second;
     return true;
 }
@@ -65,10 +64,28 @@ bool RouteManager::markPendingIfUnknown(uint64_t callSign)
     return routes.try_emplace(callSign, RouteInfo{}).second;
 }
 
+void RouteManager::evictOld(uint64_t now)
+{
+    constexpr uint64_t FOUND_TTL    = 24ull * 3600 * 1000;
+    constexpr uint64_t NOTFOUND_TTL =  6ull * 3600 * 1000;
+
+    std::unique_lock lk(mtx);
+    std::erase_if(routes, [&](const auto& kv) {
+        const RouteInfo& r = kv.second;
+        if (r.status == RouteStatus::Pending) return false;
+        uint64_t ttl = r.status == RouteStatus::Found ? FOUND_TTL : NOTFOUND_TTL;
+        return now - r.fetchedAt > ttl;
+    });
+}
+
 bool RouteManager::getAirport(uint16_t id, Airport& out) const
 {
     std::shared_lock lk(mtx);
-    if (id >= airports.size()) return false;
+    if (id >= airports.size())
+    {
+        return false;
+    }
+
     out = airports[id];
     return true;
 }
@@ -76,10 +93,16 @@ bool RouteManager::getAirport(uint16_t id, Airport& out) const
 uint16_t RouteManager::parseAirport(const nlohmann::json& fr, const char* key)
 {
     auto it = fr.find(key);
-    if (it == fr.end() || !it->is_object()) return 0xFFFF;
+    if (it == fr.end() || !it->is_object())
+    {
+        return 0xFFFF;
+    }
 
     const auto& a = *it;
-    if (!a.contains("icao_code") || !a["icao_code"].is_string()) return 0xFFFF;
+    if (!a.contains("icao_code") || !a["icao_code"].is_string())
+    {
+        return 0xFFFF;
+    }
 
     Airport ap{};
     std::string icao = a["icao_code"].get<std::string>();
@@ -104,25 +127,27 @@ uint16_t RouteManager::parseAirport(const nlohmann::json& fr, const char* key)
 uint16_t RouteManager::internAirport(const Airport& a)
 {
     auto [it, inserted] = airportByIcao.try_emplace(a.icao, static_cast<uint16_t>(airports.size()));
-    if (inserted) airports.push_back(a);
+    if (inserted)
+    {
+        airports.push_back(a);
+    }
     return it->second;
 }
 
-std::string RouteManager::serializeAirports(uint16_t from) const
+std::string RouteManager::serializeAirports() const
 {
     std::shared_lock lk(mtx);
     std::string out;
-    uint16_t count = airports.size() > from ? airports.size() - from : 0;
-    out.append(reinterpret_cast<const char*>(&from), 2);
-    out.append(reinterpret_cast<const char*>(&count), 2);
 
-    for (size_t i = from; i < airports.size(); ++i)
+    for (size_t i = 0; i < airports.size(); ++i)
     {
         const Airport& a = airports[i];
         out.append(a.icao, 4);
         out.append(a.iata, 3);
+
         out.append(reinterpret_cast<const char*>(&a.lat), 4);
         out.append(reinterpret_cast<const char*>(&a.lon), 4);
+
         uint8_t len = static_cast<uint8_t>(std::min<size_t>(a.name.size(), 255));
         out.push_back(static_cast<char>(len));
         out.append(a.name, 0, len);

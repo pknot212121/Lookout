@@ -33,6 +33,7 @@ struct Plane
 
     // last measurement time
     t0: u32,
+    icao: u32,
 };
 
 @group(0) @binding(0) var<uniform> globals: GlobalUniforms;
@@ -95,7 +96,7 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
     var out: VertexOutput;
     out.position = viewProj * vec4f(world, 1.0);
     out.uv = vec2f(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5);
-    out.idx = instanceIdx;
+    out.idx = plane.icao;
 
     // horizon culling -> just move them out of the frustrum
     if (dot(p, globals.cameraPos) < RADIUS)

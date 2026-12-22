@@ -95,7 +95,7 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
       12 Bytes in total
     */
     const uint8_t* bytes = reinterpret_cast<const uint8_t*>(data);
-    constexpr size_t HDR = 12, PLANE = 20;
+    constexpr size_t HDR = 12, PLANE = 24;
 
     if (sizeInBytes < (int)HDR)
     {
@@ -115,9 +115,9 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
 
     /* One airplane cell
 
-     | 4 bytes - lon | 4 bytes - lat | 4 bytes - speed | 4 bytes - heading | 2 bytes - origin airport index | 2 bytes destination |
+     | 4 bytes - lon | 4 bytes - lat | 4 bytes - speed | 4 bytes - heading | 2 bytes - origin airport index | 2 bytes destination | 4 bytes icao number |
         
-     20 bytes in total */
+     24 bytes in total */
 
     uint32_t t0 = AppClock::now();
     airplaneData.clear();
@@ -126,16 +126,18 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
         const uint8_t* p = bytes + HDR + i * PLANE;
         float f[4];
         uint16_t origin, dest;
+        uint32_t icao;
         std::memcpy(f, p, 16);
         std::memcpy(&origin, p + 16, 2);
         std::memcpy(&dest,   p + 18, 2);
+        std::memcpy(&icao,   p + 20, 4);
 
         float lon     = toRadians(f[0]);
         float lat     = toRadians(f[1]);
         float speed   = f[2] / REAL_EARTH_RADIUS_METERS / APP_CLOCK_TICKS_PER_SECOND;
         float heading = toRadians(f[3]);
-        airplaneData.push_back({lon, lat, heading, speed, t0});
-        // TODO: add origin/dest
+        airplaneData.push_back({lon, lat, heading, speed, t0, icao});
+        routes[icao] = {origin, dest};
     }
 
 
@@ -199,7 +201,7 @@ int AirplaneRenderer::pick(glm::vec2 mouseNdc, const glm::mat4& VP, const glm::v
                            float viewW, float viewH, float radiusPx) const
 {
     uint32_t now = AppClock::now();
-    int best = -1;
+    int bestIcao = -1;
     float bestDist2 = radiusPx * radiusPx;
 
     for (size_t i = 0; i < airplaneData.size(); i++)
@@ -225,8 +227,25 @@ int AirplaneRenderer::pick(glm::vec2 mouseNdc, const glm::mat4& VP, const glm::v
         if (d2 < bestDist2)
         { 
             bestDist2 = d2;
-            best = int(i);
+            bestIcao = airplaneData[i].icao;
         }
     }
-    return best;
+
+    if (bestIcao >= 0)
+    {
+        auto it = routes.find(static_cast<uint32_t>(bestIcao));
+        if (it != routes.end())
+        {
+            uint16_t src = it->second.first;
+            uint16_t dst = it->second.second;
+            std::cout << "SOURCE: " << (src < airports.size() ? airports[src].name : "unknown") << '\n';
+            std::cout << "DESTINATION: " << (dst < airports.size() ? airports[dst].name : "unknown") << '\n';
+        }
+        else
+        {
+            std::cout << "Route not found yet!\n";
+        }
+    }
+
+    return bestIcao;
 }

@@ -42,4 +42,5 @@ class AirplaneRenderer
     wgpu::RenderPipeline pipeline;
     std::vector<PlaneInstanceAttributes> airplaneData;
     std::vector<AirportInfo> airports;
+    std::unordered_map<uint32_t, std::pair<uint16_t, uint16_t>> routes;
 };

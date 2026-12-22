@@ -27,6 +27,7 @@ struct OutputData
     float lon, lat, vel, heading;
     uint16_t origin;
     uint16_t dest;
+    uint32_t icao;
 };
 
 class AppClock {

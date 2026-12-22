@@ -198,6 +198,7 @@ void Application::renderFrame()
     glm::mat4x4 V = glm::lookAt(cameraPos, CENTER_POINT, CAMERA_UP);
     glm::mat4 VP = projectionMatrix * V;
     int selectedPlane = airplaneRenderer.pick(mouseNdc, VP, cameraPos, float(winWidth), float(winHeight), PLANE_IMAGE_SIZE*0.5f);
+    
     MyUniforms uniformValues {
         .projectionMatrix = projectionMatrix,
         .viewMatrix = V,

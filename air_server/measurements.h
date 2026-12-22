@@ -65,6 +65,7 @@ class Measurements
             bool known = rm.getRoute(m.callsign, ri) && ri.status == RouteStatus::Found;
             od.origin = known ? ri.origin : 0xFFFF;
             od.dest   = known ? ri.dest   : 0xFFFF;
+            od.icao = icao;
             std::memcpy(out, &od, sizeof(od));
             out += sizeof(od);
         }

@@ -24,6 +24,7 @@ struct TileInstanceAttributes {
 struct PlaneInstanceAttributes {
     float lon, lat, heading, speed;
     uint32_t t0;
+    uint32_t icao;
 };
 
 struct MyUniforms

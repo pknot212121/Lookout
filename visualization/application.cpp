@@ -4,11 +4,14 @@
 #include <GLFW/glfw3.h>
 #include <cstddef>
 #include <emscripten/em_types.h>
+#include <emscripten/em_js.h>
 #include <iostream>
 #include "glm/ext/vector_common.hpp"
 #include "glm/fwd.hpp"
 #include "gpu_utils.h"
 #include "lookout_define.h"
+#include "lookout_struct.h"
+#include "tile_math.hpp"
 #include "webgpu/webgpu_cpp.h"
 #include <cstdint>
 #include <emscripten/emscripten.h>
@@ -76,14 +79,37 @@ static EM_BOOL onMouseClick(int eventType, const EmscriptenMouseEvent* e, void* 
     return EM_TRUE;
 }
 
-EM_JS(void, showPlaneInfo, (const char* text), {
-    const el = document.getElementById('plane-info');
-    el.textContent = UTF8ToString(text);
-    el.style.display = 'block';
+EM_JS_DEPS(panel_deps, "$UTF8ToString");
+
+EM_JS(void, showPanel, (const char* callsign, uint32_t icao,
+                        const char* ocode, const char* oname,
+                        const char* dcode, const char* dname,
+                        float alt, float speed, float track), {
+    const set = (id, v) => document.getElementById(id).textContent = v;
+    const hex = icao.toString(16).toUpperCase().padStart(6, '0');
+    const panel = document.getElementById('fp');
+
+    if (panel.dataset.icao !== hex) {
+        const img = document.getElementById('fp-img');
+        img.hidden = true;
+        img.removeAttribute('src');
+        panel.dataset.icao = hex;
+    }
+
+    set('fp-callsign', UTF8ToString(callsign) || 'N/A');
+    set('fp-icao', 'ICAO24: ' + hex);
+    set('fp-ocode', UTF8ToString(ocode));
+    set('fp-oname', UTF8ToString(oname));
+    set('fp-dcode', UTF8ToString(dcode));
+    set('fp-dname', UTF8ToString(dname));
+    set('fp-alt', Math.round(alt) + ' m');
+    set('fp-speed', Math.round(speed * 3.6) + ' km/h');
+    set('fp-track', Math.round(track) + '°');
+    panel.hidden = false;
 });
 
-EM_JS(void, hidePlaneInfo, (), {
-    document.getElementById('plane-info').style.display = 'none';
+EM_JS(void, hidePanel, (), {
+    document.getElementById('fp').hidden = true;
 });
 
 void Application::initializeBuffers()
@@ -210,15 +236,26 @@ void Application::onClick()
     if (selectedPlaneHover < 0)
     {
         selectedPlaneClick = -1;
-        hidePlaneInfo();
+        hidePanel();
         return;
     }
     selectedPlaneClick = selectedPlaneHover;
-
+    
     auto [origin, dest] = airplaneRenderer.getRoute(selectedPlaneHover);
-    std::string text = "From: " + airplaneRenderer.airportLabel(origin)
-                     + "\nTo: "   + airplaneRenderer.airportLabel(dest);
-    showPlaneInfo(text.c_str());
+    AirportInfo originInfo = airplaneRenderer.getAirport(origin);
+    AirportInfo destInfo = airplaneRenderer.getAirport(dest);
+    PlaneInstanceAttributes planeData = airplaneRenderer.getAirplaneData(selectedPlaneHover);
+    showPanel(
+        "",
+        static_cast<uint32_t>(selectedPlaneHover),
+        originInfo.iata.c_str(),
+        originInfo.name.c_str(),
+        destInfo.iata.c_str(),
+        destInfo.name.c_str(),
+        0.0f,
+        planeData.speed * REAL_EARTH_RADIUS_METERS * APP_CLOCK_TICKS_PER_SECOND,
+        fromRadians(planeData.heading)
+    );
 }
 
 void Application::renderFrame()

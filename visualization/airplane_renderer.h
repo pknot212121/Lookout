@@ -49,6 +49,34 @@ class AirplaneRenderer
         return (idx < airports.size() ? airports[idx].name : "unknown");
     }
 
+    AirportInfo getAirport(uint16_t idx)
+    {
+        if (idx < airports.size())
+        {
+            return airports[idx];
+        }
+        return AirportInfo{
+            .icao = "MIS",
+            .iata = "MIS",
+            .name = "missing",
+            .lat = 0,
+            .lon = 0,
+        };
+    }
+
+    PlaneInstanceAttributes getAirplaneData(uint32_t icao)
+    {
+        for (auto &plane : airplaneData)
+        {
+            if (plane.icao == icao)
+            {
+                return plane;
+            }
+        }
+        std::cerr << "Airplane data not found!\n";
+        return PlaneInstanceAttributes{};
+    }
+
     wgpu::BindGroupLayout getBindGroupLayout(){ return airplaneBindGroup.getLayout(); }
     const wgpu::RenderPipeline& getPipeline() {return pipeline;}
 

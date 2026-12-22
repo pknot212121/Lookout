@@ -7,10 +7,25 @@
 #include "webgpu/webgpu_cpp.h"
 #include "mbtiles_reader.h"
 #include <cstdint>
+#include <unordered_map>
 #include <utility>
 #include "lookout_struct.h"
 #include "tile_cache.h"
 #include "tile_selector.h"
+
+inline std::string unpackCallsign(uint64_t packed)
+{
+    std::string out;
+    for (int shift = 56; shift >= 0; shift -= 8)
+    {
+        char c = static_cast<char>((packed >> shift) & 0xFF);
+        if (c != '\0')
+        {
+            out.push_back(c);
+        }
+    }
+    return out;
+}
 
 class AirplaneRenderer
 {
@@ -42,6 +57,21 @@ class AirplaneRenderer
             return {UINT16_MAX, UINT16_MAX};
         }
         return it->second;
+    }
+
+    std::string getCallSign(int icao)
+    {
+        if (icao < 0)
+        {
+            return "N/A";
+        }
+
+        auto it = callSigns.find(static_cast<uint32_t>(icao));
+        if (it == callSigns.end())
+        {
+            return "N/A";
+        }
+        return unpackCallsign(it->second);
     }
 
     std::string airportLabel(uint16_t idx)
@@ -92,4 +122,5 @@ class AirplaneRenderer
     std::vector<PlaneInstanceAttributes> airplaneData;
     std::vector<AirportInfo> airports;
     std::unordered_map<uint32_t, std::pair<uint16_t, uint16_t>> routes;
+    std::unordered_map<uint32_t, uint64_t> callSigns;
 };

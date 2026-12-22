@@ -95,7 +95,7 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
       12 Bytes in total
     */
     const uint8_t* bytes = reinterpret_cast<const uint8_t*>(data);
-    constexpr size_t HDR = 12, PLANE = 24;
+    constexpr size_t HDR = 12, PLANE = 40;
 
     if (sizeInBytes < (int)HDR)
     {
@@ -115,29 +115,33 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
 
     /* One airplane cell
 
-     | 4 bytes - lon | 4 bytes - lat | 4 bytes - speed | 4 bytes - heading | 2 bytes - origin airport index | 2 bytes destination | 4 bytes icao number |
+     | 4 bytes - lon | 4 bytes - lat | 4 bytes - speed | 4 bytes - heading | 4 bytes - altitude | 2 bytes - origin airport index | 2 bytes destination | 4 bytes icao number | 4 bytes padding | 8 bytes callSign |
         
-     24 bytes in total */
+     40 bytes in total */
 
     uint32_t t0 = AppClock::now();
     airplaneData.clear();
     for (uint32_t i = 0; i < airplaneCount; i++)
     {
         const uint8_t* p = bytes + HDR + i * PLANE;
-        float f[4];
+        float f[5];
         uint16_t origin, dest;
         uint32_t icao;
-        std::memcpy(f, p, 16);
-        std::memcpy(&origin, p + 16, 2);
-        std::memcpy(&dest,   p + 18, 2);
-        std::memcpy(&icao,   p + 20, 4);
+        uint64_t callSign;
+        std::memcpy(f, p, 20);
+        std::memcpy(&origin, p + 20, 2);
+        std::memcpy(&dest,   p + 22, 2);
+        std::memcpy(&icao,   p + 24, 4);
+        std::memcpy(&callSign, p + 32, 8);
 
         float lon     = toRadians(f[0]);
         float lat     = toRadians(f[1]);
         float speed   = f[2] / REAL_EARTH_RADIUS_METERS / APP_CLOCK_TICKS_PER_SECOND;
         float heading = toRadians(f[3]);
-        airplaneData.push_back({lon, lat, heading, speed, t0, icao});
+        float altitude = f[4];
+        airplaneData.push_back({lon, lat, heading, speed, altitude ,t0, icao});
         routes[icao] = {origin, dest};
+        callSigns[icao] = callSign;
     }
 
 

@@ -66,6 +66,7 @@ class Measurements
             od.origin = known ? ri.origin : 0xFFFF;
             od.dest   = known ? ri.dest   : 0xFFFF;
             od.icao = icao;
+            od.callSign = m.callsign;
             std::memcpy(out, &od, sizeof(od));
             out += sizeof(od);
         }
@@ -123,7 +124,8 @@ class Measurements
             glm::degrees(lon2Rad),
             glm::degrees(lat2Rad),
             meas.vel,
-            meas.heading
+            meas.heading,
+            meas.alt
         };
     }
 

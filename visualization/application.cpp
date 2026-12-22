@@ -15,6 +15,7 @@
 #include "webgpu/webgpu_cpp.h"
 #include <cstdint>
 #include <emscripten/emscripten.h>
+#include <string>
 #include "timer.h"
 #include "app_clock.h"
 
@@ -245,14 +246,15 @@ void Application::onClick()
     AirportInfo originInfo = airplaneRenderer.getAirport(origin);
     AirportInfo destInfo = airplaneRenderer.getAirport(dest);
     PlaneInstanceAttributes planeData = airplaneRenderer.getAirplaneData(selectedPlaneHover);
+    std::string callSign = airplaneRenderer.getCallSign(selectedPlaneHover);
     showPanel(
-        "",
+        callSign.c_str(),
         static_cast<uint32_t>(selectedPlaneHover),
         originInfo.iata.c_str(),
         originInfo.name.c_str(),
         destInfo.iata.c_str(),
         destInfo.name.c_str(),
-        0.0f,
+        planeData.alt,
         planeData.speed * REAL_EARTH_RADIUS_METERS * APP_CLOCK_TICKS_PER_SECOND,
         fromRadians(planeData.heading)
     );

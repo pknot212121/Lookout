@@ -22,7 +22,7 @@ struct TileInstanceAttributes {
 };
 
 struct PlaneInstanceAttributes {
-    float lon, lat, heading, speed;
+    float lon, lat, heading, speed, alt;
     uint32_t t0;
     uint32_t icao;
 };

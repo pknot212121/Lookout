@@ -24,10 +24,12 @@ struct IncomingData
 
 struct OutputData
 {
-    float lon, lat, vel, heading;
+    float lon, lat, vel, heading, alt;
     uint16_t origin;
     uint16_t dest;
     uint32_t icao;
+    uint32_t padding[1];
+    uint64_t callSign;
 };
 
 class AppClock {

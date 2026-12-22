@@ -30,6 +30,7 @@ struct Plane
 
     // in rad/s
     speed: f32,
+    alt: f32, // meters
 
     // last measurement time
     t0: u32,

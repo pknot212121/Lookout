@@ -231,21 +231,5 @@ int AirplaneRenderer::pick(glm::vec2 mouseNdc, const glm::mat4& VP, const glm::v
         }
     }
 
-    if (bestIcao >= 0)
-    {
-        auto it = routes.find(static_cast<uint32_t>(bestIcao));
-        if (it != routes.end())
-        {
-            uint16_t src = it->second.first;
-            uint16_t dst = it->second.second;
-            std::cout << "SOURCE: " << (src < airports.size() ? airports[src].name : "unknown") << '\n';
-            std::cout << "DESTINATION: " << (dst < airports.size() ? airports[dst].name : "unknown") << '\n';
-        }
-        else
-        {
-            std::cout << "Route not found yet!\n";
-        }
-    }
-
     return bestIcao;
 }

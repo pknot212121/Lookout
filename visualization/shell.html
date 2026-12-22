@@ -27,6 +27,18 @@
     </script>
 </head>
 <body>
+    <!-- Some UI elements steered from the C++ side via emscripten -->
+    <div id="plane-info"></div>
+    <style>
+    #plane-info {
+        position: fixed; left: 16px; bottom: 16px;
+        display: none; padding: 10px 14px;
+        background: rgba(20, 20, 20, 0.85); color: #fff;
+        font: 14px sans-serif; border-radius: 6px;
+        white-space: pre-line;
+        pointer-events: none;
+    }
+    </style>
 
     <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()"></canvas>
 

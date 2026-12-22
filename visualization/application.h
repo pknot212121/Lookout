@@ -28,6 +28,7 @@ class Application
         void onResize(uint32_t width, uint32_t height);
         void onAdapterReady(wgpu::RequestAdapterStatus status, wgpu::Adapter adapt, wgpu::StringView message);
         void onDeviceReady(wgpu::RequestDeviceStatus status, wgpu::Device dev, wgpu::StringView message);
+        void onClick();
 
         glm::vec2 mouseNdc;
     private:
@@ -46,6 +47,8 @@ class Application
 
         PlanetRenderer planetRenderer;
         AirplaneRenderer airplaneRenderer;
+        int selectedPlaneClick = -1;
+        int selectedPlaneHover = -1;
         
         glm::mat4x4 projectionMatrix;
         float yaw = 0.0f;

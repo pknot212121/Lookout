@@ -59,9 +59,32 @@ static EM_BOOL onMouseHold(int eventType, const EmscriptenMouseEvent* e, void* u
     double cssW, cssH;
     emscripten_get_element_css_size("#canvas", &cssW, &cssH);
     app->mouseNdc = { float(e->targetX / cssW * 2.0 - 1.0),
-                    float(1.0 - e->targetY / cssH * 2.0) };
+                float(1.0 - e->targetY / cssH * 2.0) };
     return EM_TRUE;
 }
+
+static EM_BOOL onMouseClick(int eventType, const EmscriptenMouseEvent* e, void* ud)
+{
+    auto app = static_cast<Application*>(ud);
+    if (e->button != 0) return EM_FALSE;
+
+    double cssW, cssH;
+    emscripten_get_element_css_size("#canvas", &cssW, &cssH);
+    app->mouseNdc = { float(e->targetX / cssW * 2.0 - 1.0),
+                        float(1.0 - e->targetY / cssH * 2.0) };
+    app->onClick();
+    return EM_TRUE;
+}
+
+EM_JS(void, showPlaneInfo, (const char* text), {
+    const el = document.getElementById('plane-info');
+    el.textContent = UTF8ToString(text);
+    el.style.display = 'block';
+});
+
+EM_JS(void, hidePlaneInfo, (), {
+    document.getElementById('plane-info').style.display = 'none';
+});
 
 void Application::initializeBuffers()
 {
@@ -171,13 +194,31 @@ void Application::onDeviceReady(wgpu::RequestDeviceStatus status, wgpu::Device d
     fetchCooldown = LONG_FETCH_COOLDOWN;
     onWindowResize(0, nullptr, this);
     onMouseHold(0, nullptr, this);
+    onMouseClick(0, nullptr, this);
 
     emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, this, EM_TRUE, onWindowResize);
     emscripten_set_mousemove_callback("#canvas", this, EM_TRUE, onMouseHold);
+    emscripten_set_click_callback("#canvas", this, EM_TRUE, onMouseClick);
 
     emscripten_set_main_loop_arg([](void* arg) {
         static_cast<Application*>(arg)->renderFrame();
     }, this, 0, false);
+}
+
+void Application::onClick()
+{        
+    if (selectedPlaneHover < 0)
+    {
+        selectedPlaneClick = -1;
+        hidePlaneInfo();
+        return;
+    }
+    selectedPlaneClick = selectedPlaneHover;
+
+    auto [origin, dest] = airplaneRenderer.getRoute(selectedPlaneHover);
+    std::string text = "From: " + airplaneRenderer.airportLabel(origin)
+                     + "\nTo: "   + airplaneRenderer.airportLabel(dest);
+    showPlaneInfo(text.c_str());
 }
 
 void Application::renderFrame()
@@ -197,8 +238,9 @@ void Application::renderFrame()
 
     glm::mat4x4 V = glm::lookAt(cameraPos, CENTER_POINT, CAMERA_UP);
     glm::mat4 VP = projectionMatrix * V;
-    int selectedPlane = airplaneRenderer.pick(mouseNdc, VP, cameraPos, float(winWidth), float(winHeight), PLANE_IMAGE_SIZE*0.5f);
-    
+    selectedPlaneHover = airplaneRenderer.pick(mouseNdc, VP, cameraPos, float(winWidth), float(winHeight), PLANE_IMAGE_SIZE*0.5f);
+    int selectedPlane = (selectedPlaneClick >= 0) ? selectedPlaneClick : selectedPlaneHover; 
+
     MyUniforms uniformValues {
         .projectionMatrix = projectionMatrix,
         .viewMatrix = V,

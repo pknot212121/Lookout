@@ -7,6 +7,7 @@
 #include "webgpu/webgpu_cpp.h"
 #include "mbtiles_reader.h"
 #include <cstdint>
+#include <utility>
 #include "lookout_struct.h"
 #include "tile_cache.h"
 #include "tile_selector.h"
@@ -27,6 +28,26 @@ class AirplaneRenderer
     int pick(glm::vec2 mouseNdc, const glm::mat4& VP, const glm::vec3& camPos, float viewW, float viewH, float radiusPx) const;
     void render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::dvec3 camPos);
     void update(const float* data, int sizeInBytes);
+
+    std::pair<uint16_t, uint16_t> getRoute(int icao)
+    {
+        if (icao < 0)
+        {
+            return {UINT16_MAX, UINT16_MAX};
+        }
+
+        auto it = routes.find(static_cast<uint32_t>(icao));
+        if (it == routes.end())
+        {
+            return {UINT16_MAX, UINT16_MAX};
+        }
+        return it->second;
+    }
+
+    std::string airportLabel(uint16_t idx)
+    {
+        return (idx < airports.size() ? airports[idx].name : "unknown");
+    }
 
     wgpu::BindGroupLayout getBindGroupLayout(){ return airplaneBindGroup.getLayout(); }
     const wgpu::RenderPipeline& getPipeline() {return pipeline;}

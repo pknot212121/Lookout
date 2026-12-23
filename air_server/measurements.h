@@ -37,17 +37,32 @@ class Measurements
             inc.callsign,
             AppClock::now()
         };
+        cache[inc.icao] = m;
+    }
 
-        if (classify(m) != State::Ground)
-        {
-            cache[inc.icao] = m;
-        }
+    static std::optional<uint64_t> timeToDestMs(const MeasData& m, const Airport& dest)
+    {
+        float km = RouteDb::distKm(m.lat, m.lon, dest.lat, dest.lon);
+        if (km > 500.0f) return std::nullopt;
+        return static_cast<uint64_t>(km * 1000.0f / m.vel * 1000.0f);
+    }
+
+    bool isExpired(const MeasData& m, uint64_t now, const RouteDb& db) const
+    {
+        uint64_t age = now - m.t0;
+        if (age > maxAgeMs(classify(m))) return true;
+
+        uint16_t origin, dest;
+        if (!db.find(m.callsign, m.lat, m.lon, m.heading, origin, dest)) return false;
+
+        auto eta = timeToDestMs(m, db.airports()[dest]);
+        return eta && age > *eta + 5 * 60 * 1000;
     }
 
     std::string makeBuffer(uint32_t id, const RouteDb& db)
     {
         uint64_t t1 = AppClock::now();
-        std::erase_if(cache, [&](const auto& kv){ return t1 - kv.second.t0 > maxAgeMs(classify(kv.second)); });
+        std::erase_if(cache, [&](const auto& kv) { return isExpired(kv.second, t1, db); });
 
         constexpr size_t HDR = 4 + 4 + 4;
         std::string buf(HDR + cache.size() * sizeof(OutputData), '\0');
@@ -63,30 +78,39 @@ class Measurements
 
         // Encoding airplane data
         char* out = buf.data() + HDR;
+        uint32_t routeCount = 0;
         for (const auto& [icao, m] : cache)
         {
-            OutputData od = extrapolate(m, t1);
-            RouteInfo ri;
-            od.origin = od.dest = 0xFFFF;
-            db.find(m.callsign, od.lat, od.lon, od.heading, od.origin, od.dest);
+            uint16_t origin = 0xFFFF, dest = 0xFFFF;
+            std::optional<uint64_t> eta;
+            if (db.find(m.callsign, m.lat, m.lon, m.heading, origin, dest))
+            {
+                routeCount++;
+                eta = timeToDestMs(m, db.airports()[dest]);
+            }
+
+            OutputData od = extrapolate(m, t1, eta);
+            od.origin = origin;
+            od.dest = dest;
             od.icao = icao;
             od.callSign = m.callsign;
             std::memcpy(out, &od, sizeof(od));
             out += sizeof(od);
         }
+        std::cout << "ROUTE COUNT: " << routeCount << '\n';
         return buf;
     }
 
     private:
 
-    State classify(const MeasData& m)
+    State classify(const MeasData& m) const
     {
-        if (m.onGround || m.alt < 100.0f || m.vel < 50.0)
+        if (m.onGround || m.alt < 100.0f)
         {
             return State::Ground;
         }
 
-        if ((m.alt < 3000.0f || m.vel < 100.0f) && m.vrate < -1.0f)
+        if (m.alt < 3000.0f && m.vrate < -1.0f)
         {
             return State::Descending;
         }
@@ -94,7 +118,7 @@ class Measurements
         return State::Cruise;
     }
 
-    uint64_t maxAgeMs(State s)
+    uint64_t maxAgeMs(State s) const
     {
         switch (s) {
             case State::Ground:
@@ -102,13 +126,14 @@ class Measurements
             case State::Descending:
                 return 5 * 60'000;
             default:
-                return 12ull * 3'600'600;
+                return 12ull * 3'600'000;
         }
     }
 
-    OutputData extrapolate(MeasData meas, uint64_t t1)
+    OutputData extrapolate(MeasData meas, uint64_t t1, std::optional<uint64_t> eta)
     {
         uint64_t dt = t1 > meas.t0 ? t1 - meas.t0 : 0;
+        if (eta) dt = std::min(dt, *eta);
 
         float latRad = glm::radians(meas.lat);
         float lonRad = glm::radians(meas.lon);

@@ -146,7 +146,7 @@ void Application::initializeBuffers()
     uniformBuffer = gpuUtils::createBuffer(device, "uniform_buffer",
     sizeof(MyUniforms), wgpu::BufferUsage::Uniform);
     planetRenderer.init(device, PLANET_RADIUS, 64, uniformBuffer);
-    airplaneRenderer.init(device, uniformBuffer, RESOURCE_DIR "/tracedPlane.png", RESOURCE_DIR "/airport2.png");
+    airplaneRenderer.init(device, uniformBuffer, RESOURCE_DIR "/tracedPlane.png", RESOURCE_DIR "/airport2.png", RESOURCE_DIR "/circle.png");
 
     wgpu::Limits limits;
     device.GetLimits(&limits);
@@ -263,6 +263,7 @@ void Application::onClick()
     if (selectedPlaneHover < 0)
     {
         selectedPlaneClick = -1;
+        airplaneRenderer.clearHistory();
         hidePanel();
         return;
     }
@@ -284,6 +285,7 @@ void Application::onClick()
         planeData.speed * REAL_EARTH_RADIUS_METERS * APP_CLOCK_TICKS_PER_SECOND,
         fromRadians(planeData.heading)
     );
+    fetchHistoryOnDemand(selectedPlaneHover);
     loadPhoto(selectedPlaneHover);
 }
 
@@ -377,6 +379,27 @@ void Application::fetchPlanesOnDemand()
         emscripten_fetch_close(fetch);
     };
     emscripten_fetch(&attr, "http://127.0.0.1:8080/api/planes");
+}
+
+void Application::fetchHistoryOnDemand(uint32_t icao)
+{
+    Timer t("fetchHistory");
+    emscripten_fetch_attr_t attr;
+    emscripten_fetch_attr_init(&attr);
+    strcpy(attr.requestMethod, "GET");
+    attr.attributes = EMSCRIPTEN_FETCH_LOAD_TO_MEMORY;
+    attr.userData = this;
+    attr.onsuccess = [](emscripten_fetch_t* fetch) {
+        auto app = static_cast<Application*>(fetch->userData);
+        const float* historyData = reinterpret_cast<const float*>(fetch->data);
+        app->updateHistory(historyData, fetch->numBytes);
+        emscripten_fetch_close(fetch);
+    };
+    attr.onerror = [](emscripten_fetch_t* fetch) {
+        std::cerr << "[Fetch Error] History Data cannot be imported from API HTTP (status: " << fetch->status << ")\n";
+        emscripten_fetch_close(fetch);
+    };
+    emscripten_fetch(&attr, ("http://127.0.0.1:8080/api/history/" + std::to_string(icao)).c_str());
 }
 
 

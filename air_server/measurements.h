@@ -1,11 +1,14 @@
 #pragma once
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <mutex>
 #include <unordered_map>
 #include <chrono>
 #include <cstdint>
 #include <glm/glm.hpp>
+#include <vector>
 #include "air_structs.h"
 #include "glm/trigonometric.hpp"
 #include "route_db.h"
@@ -18,6 +21,24 @@ enum class State {
     Cruise,
     Descending,
     Ground,
+};
+
+constexpr size_t HISTORY_LENGTH = 10;
+struct MeasHistory
+{
+    glm::vec2 ms[HISTORY_LENGTH] = {
+        {MAXFLOAT, MAXFLOAT},
+        {MAXFLOAT, MAXFLOAT},
+        {MAXFLOAT, MAXFLOAT},
+        {MAXFLOAT, MAXFLOAT},
+        {MAXFLOAT, MAXFLOAT},
+        {MAXFLOAT, MAXFLOAT},
+        {MAXFLOAT, MAXFLOAT},
+        {MAXFLOAT, MAXFLOAT},
+        {MAXFLOAT, MAXFLOAT},
+        {MAXFLOAT, MAXFLOAT},
+    };
+    uint32_t size;
 };
 
 class Measurements
@@ -38,6 +59,14 @@ class Measurements
             AppClock::now()
         };
         cache[inc.icao] = m;
+
+        MeasHistory& h = history[inc.icao];
+        if (h.size == HISTORY_LENGTH)
+        {
+            std::memmove(h.ms, h.ms + 1, (HISTORY_LENGTH - 1) * sizeof(glm::vec2));
+            h.size--;
+        }
+        h.ms[h.size++] = {inc.lon, inc.lat};
     }
 
     static std::optional<uint64_t> timeToDestMs(const MeasData& m, const Airport& dest)
@@ -63,6 +92,14 @@ class Measurements
     {
         uint64_t t1 = AppClock::now();
         std::erase_if(cache, [&](const auto& kv) { return isExpired(kv.second, t1, db); });
+        
+        {
+            std::lock_guard lk(historyMtx);
+            std::erase_if(history, [&](const auto& kv)
+            {
+                return cache.find(kv.first) == cache.end();
+            });
+        }
 
         constexpr size_t HDR = 4 + 4 + 4;
         std::string buf(HDR + cache.size() * sizeof(OutputData), '\0');
@@ -99,6 +136,16 @@ class Measurements
         }
         std::cout << "ROUTE COUNT: " << routeCount << '\n';
         return buf;
+    }
+
+    std::string makeHistoryBuffer(uint32_t icao) const
+    {
+        std::lock_guard lk(historyMtx);
+        auto it = history.find(icao);
+        if (it == history.end()) return {};
+
+        const MeasHistory& h = it->second;
+        return std::string(reinterpret_cast<const char*>(h.ms), h.size * sizeof(glm::vec2));
     }
 
     private:
@@ -158,5 +205,7 @@ class Measurements
         };
     }
 
+    mutable std::mutex historyMtx;
     std::unordered_map<uint32_t, MeasData> cache;
+    std::unordered_map<uint32_t, MeasHistory> history; 
 };

@@ -25,6 +25,11 @@ class Application
         void renderFrame();
         void updateCameraPosition();
         void fetchPlanesOnDemand();
+        void fetchHistoryOnDemand(uint32_t icao);
+        void updateHistory(const float* data, int sizeInBytes)
+        {
+            airplaneRenderer.updateHistoryMarkers(data, sizeInBytes);
+        };
         void onResize(uint32_t width, uint32_t height);
         void onAdapterReady(wgpu::RequestAdapterStatus status, wgpu::Adapter adapt, wgpu::StringView message);
         void onDeviceReady(wgpu::RequestDeviceStatus status, wgpu::Device dev, wgpu::StringView message);

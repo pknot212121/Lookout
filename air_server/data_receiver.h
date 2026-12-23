@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 #include <chrono>
@@ -47,10 +48,18 @@ class DataReceiver
         return cache;
     }
 
+    std::shared_ptr<const std::string> getHistory(uint32_t icao)
+    {
+        std::string buf = meas.makeHistoryBuffer(icao);
+        auto snap = std::make_shared<const std::string>(std::move(buf));
+        return snap;
+    }
+
     private:
 
     mutable std::mutex mtx;
     std::shared_ptr<const std::string> cache = std::make_shared<std::string>();
+    std::shared_ptr<const std::string> histCache = std::make_shared<std::string>();
     Measurements meas;
 
     std::string token;

@@ -42,6 +42,7 @@ struct Plane
 @group(0) @binding(2) var planeTex: texture_2d<f32>;
 @group(0) @binding(3) var planeSampler: sampler;
 @group(0) @binding(4) var airportTex: texture_2d<f32>;
+@group(0) @binding(5) var histTex: texture_2d<f32>;
 
 const RADIUS = 100.0;
 
@@ -96,6 +97,10 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
     {
         halfSize *= 4;
     }
+    if (plane.icao == globals.selectedPlane)
+    {
+        halfSize *= 1.5;
+    }
 
     let world = normalize(p * RADIUS + (right * c.x + fwd * c.y) * halfSize) * RADIUS;
 
@@ -118,9 +123,11 @@ fn fs(in: VertexOutput) -> @location(0) vec4f
 {
     let planeColor = textureSample(planeTex, planeSampler, in.uv);
     let airportColor = textureSample(airportTex, planeSampler, in.uv);
+    let histColor = textureSample(histTex, planeSampler, in.uv);
 
     if (in.icao == 0xFFFFFFFEu) { return airportColor * vec4f(0.4, 1.0, 0.4, 1.0); }
     if (in.icao == 0xFFFFFFFDu) { return airportColor * vec4f(1.0, 0.7, 0.2, 1.0); }
+    if (in.icao == 0xFFFFFFFCu) { return histColor * vec4f(1.0, 0.7, 0.2, 1.0); }
 
     if (in.icao == globals.selectedPlane)
     {

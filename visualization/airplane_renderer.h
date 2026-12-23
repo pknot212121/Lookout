@@ -3,12 +3,14 @@
 #include "depth_manager.hpp"
 #include "glm/ext/matrix_float4x4.hpp"
 #include "lookout_define.h"
+#include "tile_math.hpp"
 #include "vertex_layout.hpp"
 #include "webgpu/webgpu_cpp.h"
 #include "mbtiles_reader.h"
 #include <cstdint>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 #include "lookout_struct.h"
 #include "tile_cache.h"
 #include "tile_selector.h"
@@ -31,7 +33,7 @@ class AirplaneRenderer
 {
     public:
     AirplaneRenderer() = default;
-    void init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, const char* imagePath, const char* airportImagePath);
+    void init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, const char* imagePath, const char* airportImagePath, const char* histImagePath);
     void initializePipeline(
         wgpu::Device& device,
         wgpu::ShaderModule shader,
@@ -107,6 +109,31 @@ class AirplaneRenderer
         return PlaneInstanceAttributes{};
     }
 
+    static constexpr float MAXFLOAT = 3.40282347e+38F;
+    static constexpr uint32_t HIST_MARKER = 0xFFFFFFFC;
+
+    void updateHistoryMarkers(const float* data, int sizeInBytes)
+    {
+        historyMarkers.clear();
+        for (int i = 0; i+1 <= sizeInBytes/4; i+=2)
+        {
+            if (data[i] == MAXFLOAT)
+            {
+                continue;
+            }
+            
+            PlaneInstanceAttributes att;
+            att.lon = toRadians(data[i]);
+            att.lat = toRadians(data[i+1]);
+            att.speed = 0;
+            att.heading = 0;
+            att.icao = HIST_MARKER;
+            historyMarkers.push_back(att);
+        }
+    }
+
+    void clearHistory() {historyMarkers.clear();}
+
     wgpu::BindGroupLayout getBindGroupLayout(){ return airplaneBindGroup.getLayout(); }
     const wgpu::RenderPipeline& getPipeline() {return pipeline;}
 
@@ -119,8 +146,10 @@ class AirplaneRenderer
     BindGroupManager airplaneBindGroup;
     TextureResource airplaneTexture;
     TextureResource airportTexture;
+    TextureResource histTexture;
     wgpu::RenderPipeline pipeline;
     std::vector<PlaneInstanceAttributes> airplaneData;
+    std::vector<PlaneInstanceAttributes> historyMarkers;
     std::vector<AirportInfo> airports;
     std::unordered_map<uint32_t, std::pair<uint16_t, uint16_t>> routes;
     std::unordered_map<uint32_t, uint64_t> callSigns;

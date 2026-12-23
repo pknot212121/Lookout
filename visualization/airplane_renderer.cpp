@@ -6,12 +6,13 @@
 #include "webgpu/webgpu_cpp.h"
 #include "app_clock.h"
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <string>
 #include <vector>
 
-void AirplaneRenderer::init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, const char* imagePath, const char* airportImagePath)
+void AirplaneRenderer::init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, const char* imagePath, const char* airportImagePath, const char* histImagePath)
 {
     // Instance buffer is needed for tile data parameters in a final texture
     instanceBuffer = gpuUtils::createBuffer(
@@ -22,14 +23,16 @@ void AirplaneRenderer::init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, c
     );
     airplaneTexture = gpuUtils::loadTextureFromFile(device, imagePath);
     airportTexture = gpuUtils::loadTextureFromFile(device, airportImagePath);
+    histTexture = gpuUtils::loadTextureFromFile(device, histImagePath);
 
-    airplaneData.reserve(MAX_PLANES+2);
+    airplaneData.reserve(MAX_PLANES + 2 + 10);
 
     airplaneBindGroup.addBuffer(0, uniformBuffer, sizeof(MyUniforms), wgpu::BufferBindingType::Uniform);
     airplaneBindGroup.addBuffer(1, instanceBuffer, MAX_PLANES * sizeof(PlaneInstanceAttributes), wgpu::BufferBindingType::ReadOnlyStorage, wgpu::ShaderStage::Vertex);
     airplaneBindGroup.addTexture(2, airplaneTexture.view, wgpu::TextureSampleType::Float, wgpu::TextureViewDimension::e2D);
     airplaneBindGroup.addSampler(3, airplaneTexture.sampler);
     airplaneBindGroup.addTexture(4, airportTexture.view, wgpu::TextureSampleType::Float, wgpu::TextureViewDimension::e2D);
+    airplaneBindGroup.addTexture(5, histTexture.view, wgpu::TextureSampleType::Float, wgpu::TextureViewDimension::e2D);
     airplaneBindGroup.build(device);
 }
 
@@ -194,7 +197,7 @@ void AirplaneRenderer::render(wgpu::RenderPassEncoder& pass, wgpu::Device& devic
     uint32_t markerCount = 0;
 
     auto addMarker = [&](uint16_t idx, uint32_t type) {
-        if (idx >= airports.size()) return;   // 0xFFFF = nieznane
+        if (idx >= airports.size()) return;
         const AirportInfo& a = airports[idx];
         auto& m = markers[markerCount++];
         m.lat = toRadians(a.lat);
@@ -216,10 +219,12 @@ void AirplaneRenderer::render(wgpu::RenderPassEncoder& pass, wgpu::Device& devic
     auto queue = device.GetQueue();
     queue.WriteBuffer(instanceBuffer, 0, airplaneData.data(), planes * sizeof(PlaneInstanceAttributes));
     queue.WriteBuffer(instanceBuffer, planes * sizeof(PlaneInstanceAttributes), markers, markerCount * sizeof(PlaneInstanceAttributes));
+    queue.WriteBuffer(instanceBuffer, planes * sizeof(PlaneInstanceAttributes) + markerCount * sizeof(PlaneInstanceAttributes), historyMarkers.data(), historyMarkers.size() * sizeof(PlaneInstanceAttributes));
 
     airplaneBindGroup.bind(pass, 0);
     pass.Draw(4, planes);
-    if (markerCount) pass.Draw(4, markerCount, 0, planes);   // firstInstance = planes
+    if (markerCount) pass.Draw(4, markerCount, 0, planes);
+    if (historyMarkers.size()) pass.Draw(4, historyMarkers.size(), 0, planes + markerCount);
 }
 
 glm::vec3 AirplaneRenderer::planeWorldPos(const PlaneInstanceAttributes& p, uint32_t now) const

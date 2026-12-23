@@ -109,6 +109,32 @@ EM_JS(void, showPanel, (const char* callsign, uint32_t icao,
     panel.hidden = false;
 });
 
+EM_JS(void, loadPhoto, (uint32_t icao), {
+    const hex = icao.toString(16).toUpperCase().padStart(6, '0');
+    const cache = Module.photoCache || (Module.photoCache = new Map());
+
+    const show = (url) => {
+        if (!url || document.getElementById('fp').dataset.icao !== hex) return;
+        const img = document.getElementById('fp-img');
+        img.src = url;
+        img.hidden = false;
+    };
+
+    if (cache.has(hex)) { show(cache.get(hex)); return; }
+
+    fetch('https://api.adsbdb.com/v0/aircraft/' + hex)
+        .then(async (res) => {
+            if (res.status === 404) { cache.set(hex, null); return; }
+            if (!res.ok) return;
+            const data = await res.json();
+            const a = data.response && data.response.aircraft;
+            const url = a ? (a.url_photo || a.url_photo_thumbnail) : null;
+            cache.set(hex, url);
+            show(url);
+        })
+        .catch((e) => console.warn('photo fetch failed', e));
+});
+
 EM_JS(void, hidePanel, (), {
     document.getElementById('fp').hidden = true;
 });
@@ -258,6 +284,7 @@ void Application::onClick()
         planeData.speed * REAL_EARTH_RADIUS_METERS * APP_CLOCK_TICKS_PER_SECOND,
         fromRadians(planeData.heading)
     );
+    loadPhoto(selectedPlaneHover);
 }
 
 void Application::renderFrame()

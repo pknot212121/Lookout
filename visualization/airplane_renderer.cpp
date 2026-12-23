@@ -60,6 +60,7 @@ void AirplaneRenderer::initializePipeline(
         .constants = nullptr,
         .targetCount = 1,
         .targets = &target,
+
     };
 
     wgpu::BindGroupLayout bindGroupLayout = getBindGroupLayout();

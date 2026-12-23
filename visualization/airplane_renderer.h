@@ -31,7 +31,7 @@ class AirplaneRenderer
 {
     public:
     AirplaneRenderer() = default;
-    void init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, const char* imagePath);
+    void init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, const char* imagePath, const char* airportImagePath);
     void initializePipeline(
         wgpu::Device& device,
         wgpu::ShaderModule shader,
@@ -41,7 +41,7 @@ class AirplaneRenderer
 
     // returns -1 if no candidate found
     int pick(glm::vec2 mouseNdc, const glm::mat4& VP, const glm::vec3& camPos, float viewW, float viewH, float radiusPx) const;
-    void render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::dvec3 camPos);
+    void render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::dvec3 camPos, int selectedIcao);
     void update(const float* data, int sizeInBytes);
 
     std::pair<uint16_t, uint16_t> getRoute(int icao)
@@ -118,6 +118,7 @@ class AirplaneRenderer
     wgpu::Buffer instanceBuffer;
     BindGroupManager airplaneBindGroup;
     TextureResource airplaneTexture;
+    TextureResource airportTexture;
     wgpu::RenderPipeline pipeline;
     std::vector<PlaneInstanceAttributes> airplaneData;
     std::vector<AirportInfo> airports;

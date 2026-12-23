@@ -120,7 +120,7 @@ void Application::initializeBuffers()
     uniformBuffer = gpuUtils::createBuffer(device, "uniform_buffer",
     sizeof(MyUniforms), wgpu::BufferUsage::Uniform);
     planetRenderer.init(device, PLANET_RADIUS, 64, uniformBuffer);
-    airplaneRenderer.init(device, uniformBuffer, RESOURCE_DIR "/tracedPlane.png");
+    airplaneRenderer.init(device, uniformBuffer, RESOURCE_DIR "/tracedPlane.png", RESOURCE_DIR "/airport_icon.png");
 
     wgpu::Limits limits;
     device.GetLimits(&limits);
@@ -323,7 +323,7 @@ void Application::renderFrame()
     planetRenderer.render(pass, device, cameraPos, M, winHeight);
 
     pass.SetPipeline(airplaneRenderer.getPipeline());
-    airplaneRenderer.render(pass, device, cameraPos);
+    airplaneRenderer.render(pass, device, cameraPos, selectedPlaneClick);
 
     pass.End();
 

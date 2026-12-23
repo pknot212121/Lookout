@@ -171,7 +171,7 @@ public:
 
 private:
     struct Route { uint32_t first; uint16_t count; };
-    static constexpr float MAX_DETOUR_KM = 2000.0f;
+    static constexpr float MAX_DETOUR_KM = 500.0f;
     static constexpr float DEG = 3.14159265f / 180.0f;
 
     void load(const std::filesystem::path& airportsDir, const std::filesystem::path& routesDir)

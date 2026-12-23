@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-void AirplaneRenderer::init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, const char* imagePath)
+void AirplaneRenderer::init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, const char* imagePath, const char* airportImagePath)
 {
     // Instance buffer is needed for tile data parameters in a final texture
     instanceBuffer = gpuUtils::createBuffer(
@@ -21,13 +21,15 @@ void AirplaneRenderer::init(wgpu::Device& device, wgpu::Buffer& uniformBuffer, c
         wgpu::BufferUsage::Storage | wgpu::BufferUsage::CopyDst
     );
     airplaneTexture = gpuUtils::loadTextureFromFile(device, imagePath);
+    airportTexture = gpuUtils::loadTextureFromFile(device, airportImagePath);
 
-    airplaneData.reserve(MAX_PLANES);
+    airplaneData.reserve(MAX_PLANES+2);
 
     airplaneBindGroup.addBuffer(0, uniformBuffer, sizeof(MyUniforms), wgpu::BufferBindingType::Uniform);
     airplaneBindGroup.addBuffer(1, instanceBuffer, MAX_PLANES * sizeof(PlaneInstanceAttributes), wgpu::BufferBindingType::ReadOnlyStorage, wgpu::ShaderStage::Vertex);
     airplaneBindGroup.addTexture(2, airplaneTexture.view, wgpu::TextureSampleType::Float, wgpu::TextureViewDimension::e2D);
     airplaneBindGroup.addSampler(3, airplaneTexture.sampler);
+    airplaneBindGroup.addTexture(4, airportTexture.view, wgpu::TextureSampleType::Float, wgpu::TextureViewDimension::e2D);
     airplaneBindGroup.build(device);
 }
 
@@ -182,11 +184,41 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
     }
 }
 
-void AirplaneRenderer::render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::dvec3 camPos)
+constexpr uint32_t ORIGIN_MARKER = 0xFFFFFFFE;
+constexpr uint32_t DEST_MARKER   = 0xFFFFFFFD;
+
+void AirplaneRenderer::render(wgpu::RenderPassEncoder& pass, wgpu::Device& device, glm::dvec3 camPos, int selectedIcao)
 {   
+    PlaneInstanceAttributes markers[2]{};
+    uint32_t markerCount = 0;
+
+    auto addMarker = [&](uint16_t idx, uint32_t type) {
+        if (idx >= airports.size()) return;   // 0xFFFF = nieznane
+        const AirportInfo& a = airports[idx];
+        auto& m = markers[markerCount++];
+        m.lat = toRadians(a.lat);
+        m.lon = toRadians(a.lon);
+        m.icao = type;
+    };
+
+    if (selectedIcao >= 0)
+    {
+        auto it = routes.find(static_cast<uint32_t>(selectedIcao));
+        if (it != routes.end())
+        {
+            addMarker(it->second.first, ORIGIN_MARKER);
+            addMarker(it->second.second, DEST_MARKER);
+        }
+    }
+
+    uint32_t planes = airplaneData.size();
+    auto queue = device.GetQueue();
+    queue.WriteBuffer(instanceBuffer, 0, airplaneData.data(), planes * sizeof(PlaneInstanceAttributes));
+    queue.WriteBuffer(instanceBuffer, planes * sizeof(PlaneInstanceAttributes), markers, markerCount * sizeof(PlaneInstanceAttributes));
+
     airplaneBindGroup.bind(pass, 0);
-    device.GetQueue().WriteBuffer(instanceBuffer, 0, airplaneData.data(), sizeof(PlaneInstanceAttributes) * airplaneData.size());
-    pass.Draw(4, airplaneData.size());
+    pass.Draw(4, planes);
+    if (markerCount) pass.Draw(4, markerCount, 0, planes);   // firstInstance = planes
 }
 
 glm::vec3 AirplaneRenderer::planeWorldPos(const PlaneInstanceAttributes& p, uint32_t now) const

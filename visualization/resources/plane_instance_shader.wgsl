@@ -41,6 +41,7 @@ struct Plane
 @group(0) @binding(1) var<storage, read> planes: array<Plane>;
 @group(0) @binding(2) var planeTex: texture_2d<f32>;
 @group(0) @binding(3) var planeSampler: sampler;
+@group(0) @binding(4) var airportTex: texture_2d<f32>;
 
 const RADIUS = 100.0;
 
@@ -48,7 +49,7 @@ struct VertexOutput
 {
     @builtin(position) position: vec4f,
     @location(0) uv: vec2f,
-    @location(1) @interpolate(flat) idx: u32,
+    @location(1) @interpolate(flat) icao: u32,
 };
 
 @vertex
@@ -91,13 +92,17 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
     {
         halfSize /= (height/20.0);
     }
+    if (plane.icao == 0xFFFFFFFEu || plane.icao == 0xFFFFFFFDu)
+    {
+        halfSize *= 4;
+    }
 
     let world = normalize(p * RADIUS + (right * c.x + fwd * c.y) * halfSize) * RADIUS;
 
     var out: VertexOutput;
     out.position = viewProj * vec4f(world, 1.0);
     out.uv = vec2f(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5);
-    out.idx = plane.icao;
+    out.icao = plane.icao;
 
     // horizon culling -> just move them out of the frustrum
     if (dot(p, globals.cameraPos) < RADIUS)
@@ -111,10 +116,15 @@ fn vs(@builtin(vertex_index) vertexIdx: u32, @builtin(instance_index) instanceId
 @fragment
 fn fs(in: VertexOutput) -> @location(0) vec4f
 {
-    var color = textureSample(planeTex, planeSampler, in.uv);
-    if (in.idx == globals.selectedPlane)
+    let planeColor = textureSample(planeTex, planeSampler, in.uv);
+    let airportColor = textureSample(airportTex, planeSampler, in.uv);
+
+    if (in.icao == 0xFFFFFFFEu) { return airportColor * vec4f(0.4, 1.0, 0.4, 1.0); }
+    if (in.icao == 0xFFFFFFFDu) { return airportColor * vec4f(1.0, 0.7, 0.2, 1.0); }
+
+    if (in.icao == globals.selectedPlane)
     {
-        color = vec4f(1.0, 0.0, 0.0, color.a);
+        return vec4f(1.0, 0.0, 0.0, planeColor.a);
     }
-    return color;
+    return planeColor;
 }

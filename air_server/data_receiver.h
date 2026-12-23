@@ -6,8 +6,7 @@
 #include <string_view>
 #include "air_structs.h"
 #include "measurements.h"
-#include "route_manager.h"
-#include "route_worker.h"
+#include "route_db.h"
 
 inline bool looksLikeFlightNumber(std::string_view s)
 {
@@ -40,6 +39,7 @@ class DataReceiver
 
     void updateCache();
     void requestDestinations();
+    std::string serializeAirports() const;
 
     std::shared_ptr<const std::string> getSnapshot()
     {
@@ -57,6 +57,5 @@ class DataReceiver
     std::chrono::steady_clock::time_point tokenExpires;
     uint32_t batchId = 0;
 
-    RouteManager routes;
-    RouteWorker  worker{routes};
+    RouteDb db = RouteDb::fromDirectory("standing-data-main");
 };

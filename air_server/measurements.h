@@ -8,7 +8,7 @@
 #include <glm/glm.hpp>
 #include "air_structs.h"
 #include "glm/trigonometric.hpp"
-#include "route_manager.h"
+#include "route_db.h"
 
 constexpr float REAL_EARTH_RADIUS_METERS = 6'371'000.0f;
 constexpr uint64_t TEN_HOURS = 1000 * 60 * 60 * 10;
@@ -26,7 +26,7 @@ class Measurements
 
     void addMeas(IncomingData inc)
     {
-        cache[inc.icao] = MeasData{
+        MeasData m = {
             inc.lon,
             inc.lat,
             inc.vel,
@@ -37,16 +37,21 @@ class Measurements
             inc.callsign,
             AppClock::now()
         };
+
+        if (classify(m) != State::Ground)
+        {
+            cache[inc.icao] = m;
+        }
     }
 
-    std::string makeBuffer(uint32_t id, const RouteManager& rm)
+    std::string makeBuffer(uint32_t id, const RouteDb& db)
     {
         uint64_t t1 = AppClock::now();
         std::erase_if(cache, [&](const auto& kv){ return t1 - kv.second.t0 > maxAgeMs(classify(kv.second)); });
 
         constexpr size_t HDR = 4 + 4 + 4;
         std::string buf(HDR + cache.size() * sizeof(OutputData), '\0');
-        uint32_t airportCount = rm.airportCount();
+        uint32_t airportCount = db.airports().size();
         std::cout << "AIRPORT COUNT: " << airportCount << '\n';
         uint32_t airplaneCount = cache.size();
         std::cout << "AIRPLANE COUNT: " << airplaneCount << '\n';
@@ -62,9 +67,8 @@ class Measurements
         {
             OutputData od = extrapolate(m, t1);
             RouteInfo ri;
-            bool known = rm.getRoute(m.callsign, ri) && ri.status == RouteStatus::Found;
-            od.origin = known ? ri.origin : 0xFFFF;
-            od.dest   = known ? ri.dest   : 0xFFFF;
+            od.origin = od.dest = 0xFFFF;
+            db.find(m.callsign, od.lat, od.lon, od.heading, od.origin, od.dest);
             od.icao = icao;
             od.callSign = m.callsign;
             std::memcpy(out, &od, sizeof(od));
@@ -77,12 +81,12 @@ class Measurements
 
     State classify(const MeasData& m)
     {
-        if (m.onGround)
+        if (m.onGround || m.alt < 100.0f || m.vel < 50.0)
         {
             return State::Ground;
         }
 
-        if (m.alt < 3000.0f && m.vrate < -1.0f)
+        if ((m.alt < 3000.0f || m.vel < 100.0f) && m.vrate < -1.0f)
         {
             return State::Descending;
         }

@@ -38,6 +38,7 @@ add_executable(AirServer
     route_manager.cpp
     route_worker.h
     measurements.h
+    route_db.h
 )
 
 target_link_libraries(AirServer PRIVATE

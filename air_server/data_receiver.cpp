@@ -1,5 +1,4 @@
 #include "data_receiver.h"
-#include "route_manager.h"
 #include "air_structs.h"
 #include <cstdlib>
 #include <string>
@@ -38,13 +37,30 @@ std::string DataReceiver::getValidToken()
     return token;
 }
 
+std::string DataReceiver::serializeAirports() const
+{
+    std::string out;
+
+    for (size_t i = 0; i < db.airports().size(); ++i)
+    {
+        const Airport& a = db.airports()[i];
+        out.append(a.icao, 4);
+        out.append(a.iata, 3);
+
+        out.append(reinterpret_cast<const char*>(&a.lat), 4);
+        out.append(reinterpret_cast<const char*>(&a.lon), 4);
+
+        uint8_t len = static_cast<uint8_t>(std::min<size_t>(a.name.size(), 255));
+        out.push_back(static_cast<char>(len));
+        out.append(a.name, 0, len);
+    }
+    return out;
+}
+
 constexpr float EPS = 0.00001f;
 
 void DataReceiver::updateCache()
 {
-    // clear old routes to avoid a memory leak
-    routes.evictOld(AppClock::now());
-
     httplib::Client api("https://opensky-network.org");
     api.set_bearer_token_auth(getValidToken());
     api.set_read_timeout(30);
@@ -74,10 +90,6 @@ void DataReceiver::updateCache()
         std::string callsignFromJson = s[1].is_null() ? "" : s[1].get<std::string>();
 
         uint64_t callSign = packCallsign(callsignFromJson);
-        if (callSign != 0 && looksLikeFlightNumber(callsignFromJson) && routes.markPendingIfUnknown(callSign))
-        {
-            worker.push(callSign);
-        }
 
         float lon = s[5].get<float>();
         float lat = s[6].get<float>();
@@ -86,7 +98,7 @@ void DataReceiver::updateCache()
         float heading = s[10].get<float>();
 
         bool onGround = s[8].is_null() ? false : s[8].get<bool>();
-        float altitude = s[7].is_null() ? 5000.0f : s[7].get<float>();
+        float altitude = s[7].is_null() ? 0.0f : s[7].get<float>();
         float verticalRate = s[11].is_null() ? 0.0f : s[11].get<float>();
 
 
@@ -103,7 +115,7 @@ void DataReceiver::updateCache()
     }
 
     // The final buffer is made out of two parts
-    std::string buf = meas.makeBuffer(++batchId, routes) + routes.serializeAirports();
+    std::string buf = meas.makeBuffer(++batchId, db) + serializeAirports();
 
     auto snap = std::make_shared<const std::string>(std::move(buf));
     std::lock_guard lk(mtx);

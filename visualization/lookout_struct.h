@@ -2,6 +2,7 @@
 #include "webgpu/webgpu_cpp.h"
 #include <cstdint>
 #include <glm/glm.hpp>
+#include <string>
 
 struct TextureResource
 {

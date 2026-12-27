@@ -2,6 +2,8 @@
 #include <array>
 #include <cstdint>
 #include <glm/glm.hpp>
+#include <algorithm>
+#include <cmath> 
 #include "lookout_struct.h"
 #include "lookout_define.h"
 

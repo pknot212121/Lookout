@@ -10,6 +10,7 @@
 #include "tile_cache.h"
 #include "tile_math.hpp"
 #include <iostream>
+#include <string>
 
 // This struct only exists to store the state of the frustrum planes
 // It all could have been a function but this is slightly faster

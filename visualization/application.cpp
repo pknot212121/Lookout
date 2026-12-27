@@ -201,7 +201,7 @@ bool Application::initialize()
     };
 
     instance.RequestAdapter(&adapterOpts, wgpu::CallbackMode::AllowSpontaneous,
-        [this](auto status, auto adapt, wgpu::StringView msg) {
+        [this](wgpu::RequestAdapterStatus status, wgpu::Adapter adapt, wgpu::StringView msg) {
             this->onAdapterReady(status, adapt, msg);
         }
     );
@@ -222,7 +222,7 @@ void Application::onAdapterReady(wgpu::RequestAdapterStatus status, wgpu::Adapte
     deviceDesc.SetDeviceLostCallback(wgpu::CallbackMode::AllowProcessEvents, gpuUtils::deviceLost);
     deviceDesc.SetUncapturedErrorCallback(gpuUtils::uncapturedError);
     this->adapter.RequestDevice(&deviceDesc, wgpu::CallbackMode::AllowSpontaneous,
-        [this](auto status, auto dev, wgpu::StringView msg) {
+        [this](wgpu::RequestDeviceStatus status, wgpu::Device dev, wgpu::StringView msg) {
             this->onDeviceReady(status, dev, msg);
         }
     );

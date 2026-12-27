@@ -7,6 +7,9 @@
 #include <cstring>
 #include <functional>
 #include <iostream>
+#include <cstdint>
+#include <functional>
+#include <vector>
 
 using FetchCb = std::function<void(bool ok, int status, std::vector<uint8_t> bytes)>;
 

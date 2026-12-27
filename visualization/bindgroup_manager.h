@@ -1,6 +1,7 @@
 #pragma once
 #include <webgpu/webgpu_cpp.h>
 #include <cstdint>
+#include <vector>
 
 
 class BindGroupManager

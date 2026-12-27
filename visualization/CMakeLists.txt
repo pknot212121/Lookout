@@ -95,7 +95,7 @@ if(EMSCRIPTEN)
         GLM_FORCE_DEPTH_ZERO_TO_ONE
         GLM_FORCE_LEFT_HANDED
     )
-    set_target_properties(App PROPERTIES SUFFIX ".html")
+    set_target_properties(App PROPERTIES OUTPUT_NAME "index" SUFFIX ".html")
 else()
     message(FATAL_ERROR "Ten projekt wymaga kompilacji przez Emscripten (użyj emcmake cmake...)")
 endif()

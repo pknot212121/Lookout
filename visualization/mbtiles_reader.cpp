@@ -5,7 +5,7 @@
 void MBTilesReader::requestTile(uint32_t face, uint32_t z, uint32_t x, uint32_t y, FetchCb cb)
 {
     char url[96];
-    std::snprintf(url, sizeof(url), "http://127.0.0.1:8070/tile/%u/%u/%u/%u", face, z, x, y);
+    std::snprintf(url, sizeof(url), "https://tiles.sateli.win/tile/%u/%u/%u/%u", face, z, x, y);
     emscripten_fetch_attr_t attr;
     emscripten_fetch_attr_init(&attr);
     strcpy(attr.requestMethod, "GET");

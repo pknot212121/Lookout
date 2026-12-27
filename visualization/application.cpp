@@ -378,7 +378,7 @@ void Application::fetchPlanesOnDemand()
         std::cerr << "[Fetch Error] Data cannot be imported from API HTTP (status: " << fetch->status << ")\n";
         emscripten_fetch_close(fetch);
     };
-    emscripten_fetch(&attr, "http://127.0.0.1:8080/api/planes");
+    emscripten_fetch(&attr, "https://planes.sateli.win/api/planes");
 }
 
 void Application::fetchHistoryOnDemand(uint32_t icao)
@@ -394,12 +394,13 @@ void Application::fetchHistoryOnDemand(uint32_t icao)
         const float* historyData = reinterpret_cast<const float*>(fetch->data);
         app->updateHistory(historyData, fetch->numBytes);
         emscripten_fetch_close(fetch);
+
     };
     attr.onerror = [](emscripten_fetch_t* fetch) {
         std::cerr << "[Fetch Error] History Data cannot be imported from API HTTP (status: " << fetch->status << ")\n";
         emscripten_fetch_close(fetch);
     };
-    emscripten_fetch(&attr, ("http://127.0.0.1:8080/api/history/" + std::to_string(icao)).c_str());
+    emscripten_fetch(&attr, ("https://planes.sateli.win/api/history/" + std::to_string(icao)).c_str());
 }
 
 

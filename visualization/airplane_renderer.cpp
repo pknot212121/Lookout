@@ -184,7 +184,7 @@ void AirplaneRenderer::update(const float* data, int sizeInBytes)
         a.name.assign(reinterpret_cast<const char*>(bytes + off + airportNameOffset), len);
         off += airportNameOffset + len;
 
-        std::cout << "NAME: " << a.name << '\n';
+        //std::cout << "NAME: " << a.name << '\n';
     }
 }
 
